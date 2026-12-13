@@ -1,9 +1,9 @@
 # IIPA project context
 
-Snapshot 2026-12-09. Code base `7ea65eaa5d261a7d534fd3054405a8cd72f75de9`.
-Active milestone is **P1 Final Phase 0, Pakistan-first revision**. It covers
-M4–M6, PSX/PKR compatibility for M2/M3, and the intraday chart enhancement.
-Supervisor confirmation is pending where applicable. [Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) ·
+Snapshot 2026-12-13. Frontend foundation base `48dcfa39855d70cc3a8172a2efc015a25939ba6c`.
+The most recent verified application checkpoint in that base is `7ea65ea`.
+The current deliverable is **Frontend Foundation and Design System**. The
+Pakistan-first integration plan stays in effect for its own workstream. [Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) ·
 [Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) · [Source registry](docs/DATA_SOURCE_REGISTRY.md).
 Read [AGENTS.md](AGENTS.md) first, then compare this base with the current branch
 and working tree. This is a handoff, not a replacement for requirements or test evidence.
@@ -171,9 +171,10 @@ demo mode preserve provider cache and avoid the synthetic `db:seed` command.
 ## GitHub context
 
 - [Repository](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP).
-  Active local branch `docs/p1-final-preflight` was created from `docs/project-context`
-  at `7ea65ea`, also the ref for `origin/demo/localhost-setup` on Dec 9.
-  Remote default `main` pointed to `91bb418`. Confirm the integration base at plan review.
+  `feature/frontend-foundation` uses the separate ignored worktree
+  `.tmp/frontend-foundation`, branched from `origin/docs/p1-final-preflight` at
+  `48dcfa3`. The primary `feature/p1-pakistan-market-foundation` checkout still
+  contains uncommitted PSX/PKR and dependency work.
 - Existing PR stack verified open: [#1 repository management](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/1)
   (ready for review), [#2 orchestration](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/2)
   (draft), [#3 earlier P1 work](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/3)
@@ -224,25 +225,38 @@ demo mode preserve provider cache and avoid the synthetic `db:seed` command.
 
 ## Current development state
 
-Pakistan-first Phase 0 documentation is current at `7ea65ea`. P1 Mid remains accepted within the
-demo scope, including the owner's prior Google sign-in confirmation. The Dec 9
-baseline passed Node lint, typecheck, build, 35 web tests, 33 API unit tests,
-56 PostgreSQL integration tests and 5 FastAPI health tests. Disposable browser
-checks and the dependency audits are recorded in the plan. The read-only local
-DB check confirmed migrations 001/002 and the two subscription plan rows.
+The protected `/modules` directory groups all 12 approved modules and 60 PRD
+features, with existing links for M1–M3 and planned labels for M4–M12. The
+development-only `/modules/preview` route uses the same workspace and a typed
+adapter with deterministic PSX/PKR fixtures. Its chart, table, selector, status
+and evidence components live in `apps/web/src/foundation` and are reusable with
+a future API-backed adapter. The existing auth guard, API transport, financial
+calculations, subscription flow and schema remain at the verified baseline.
 
-This Phase 0 snapshot accompanies the planning checkpoint on
-`docs/p1-final-preflight`.
-Pre-existing `AGENTS.md`, `Proposal.pdf` and `.vscode/` work was preserved.
-Application source, local configuration and development database records were
-preserved. Test migrations ran only against disposable databases.
+Phase 1 touched `App.tsx`, `apps/web/src/foundation`, the foundation Playwright
+spec and this context. There are no schema changes. Disposable regression
+databases use the existing migrations. The branch inherits the baseline
+dependency audit findings. Security fixes in the separate PSX worktree are
+pending their own verified checkpoint.
+
+Validated with Node 24.23.0. `npm run lint`, `npm run typecheck`, `npm run build`
+and `npm test` passed (37 web and 33 API tests). The built web assets excluded
+the preview route and fixture identifiers. `npm run test:db` passed all 56
+integration tests on disposable PostgreSQL, including cross-user checks.
+Playwright reported a pass for the foundation spec during the initial suite.
+Full browser validation remains incomplete. The branding test and suite
+teardown timed out during the Chrome retry, and the recorded-real-data test
+was skipped in fixture mode. A later expansion of the browser spec timed out
+and was removed. Independent source review passed after the read-only selector
+correction. `npm audit --audit-level=moderate` reported five inherited findings
+(four high, one critical), so the branch remains for draft review.
 
 ## Next steps
 
-1. Obtain supervisor confirmation where required, then confirm the pilot scope,
-   integration base, data rights and permitted academic demonstration audience.
-2. With preflight `READY`, implement one licensed PSX/PKR daily slice with a
-   reproducible KSE-100 benchmark and unchanged USD valuation regression. Expand
-   to the five verified tickers, then begin M5 with an approved metadata feed.
-3. Review a separate dependency remediation change and use the supported Node 24
-   path for verification. Keep public runtime and deployment verification separate.
+1. Review the frontend foundation before implementing further modules.
+2. After approval, start with M5 News list/detail using the shared filter,
+   table and evidence components and a typed frontend preview adapter. Reuse
+   its evidence in M4 Signals and M6 Events. Add M7–M9 and then M10–M12 in
+   dependency order. Connect a live adapter only when its API is ready.
+3. Reconcile the verified PSX/PKR and dependency checkpoint separately. Licensed
+   data integration still requires source rights and scoped approval.

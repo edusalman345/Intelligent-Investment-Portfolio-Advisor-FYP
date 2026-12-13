@@ -1,0 +1,31 @@
+import { Link } from 'react-router-dom';
+import { moduleGroups } from './modules';
+import { Badge, PageHeading, Panel, TextLink } from '../ui';
+import './directory.css';
+
+export function ModuleDirectory() {
+  return <>
+    <PageHeading eyebrow="WORKSPACE" title="Modules"
+      action={import.meta.env.DEV ? <Link className="button button-secondary" to="/modules/preview">Open design preview</Link> : undefined}>
+      Find the tools available in your workspace and see the scope of upcoming modules.
+    </PageHeading>
+    <nav className="module-group-links" aria-label="Module groups">
+      {moduleGroups.map(group => <a className="button button-secondary" key={group.id} href={`#modules-${group.id}`}>{group.label}</a>)}
+    </nav>
+    {moduleGroups.map(group => <Panel key={group.id}>
+      <div className="module-group" id={`modules-${group.id}`}>
+        <h2>{group.label}</h2>
+        <ul className="module-grid">
+          {group.modules.map(module => <li key={module.id} className="module-card">
+            <div className="module-card-top"><h3>{module.title}</h3><Badge>{module.liveRoute ? 'Available' : 'Planned'}</Badge></div>
+            <details>
+              <summary>Features</summary>
+              <ul className="module-features">{module.features.map(feature => <li key={feature.id}>{feature.name}</li>)}</ul>
+            </details>
+            {module.liveRoute && <TextLink to={module.liveRoute}>Open {module.title}</TextLink>}
+          </li>)}
+        </ul>
+      </div>
+    </Panel>)}
+  </>;
+}
