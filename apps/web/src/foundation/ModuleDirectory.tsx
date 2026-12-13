@@ -23,6 +23,7 @@ export function ModuleDirectory() {
               <ul className="module-features">{module.features.map(feature => <li key={feature.id}>{feature.name}</li>)}</ul>
             </details>
             {module.liveRoute && <TextLink to={module.liveRoute}>Open {module.title}</TextLink>}
+            {import.meta.env.DEV && module.id === 5 && <TextLink to="/news">Open News preview</TextLink>}
           </li>)}
         </ul>
       </div>

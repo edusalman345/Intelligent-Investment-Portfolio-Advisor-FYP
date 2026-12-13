@@ -1,0 +1,37 @@
+.news-page-actions, .news-story-meta, .news-asset-labels, .news-detail-assets li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.news-filters { padding: 0 20px 16px; }
+.news-clear { align-self: end; }
+.news-list { display: grid; gap: 14px; }
+.news-count { color: var(--muted); font-size: .85rem; margin: 0 0 9px; }
+.news-story { display: grid; gap: 11px; padding: 20px 22px; background: white; border: 1px solid var(--border); border-radius: 12px; }
+.news-story-meta { color: var(--muted); font-size: .82rem; }
+.news-story h2 { font-size: 1.12rem; line-height: 1.4; color: var(--forest); }
+.news-story h2 a:hover { text-decoration: underline; }
+.news-story p, .news-panel-copy { font-size: .9rem; line-height: 1.55; }
+.news-story details { border-top: 1px solid var(--border); padding-top: 10px; }
+.news-story summary { width: fit-content; cursor: pointer; color: var(--forest); font-size: .85rem; font-weight: 600; }
+.news-story summary:focus-visible { outline: 3px solid #7cb9a8; outline-offset: 3px; }
+.news-asset-labels, .news-report-list, .news-detail-assets { list-style: none; padding: 0; margin: 0; }
+.news-report-list { display: grid; gap: 10px; margin-top: 10px; font-size: .85rem; }
+.news-report-list li { display: grid; gap: 4px; }
+.news-report-list li span, .news-story .news-filter-match { color: var(--muted); font-size: .8rem; }
+.news-detail-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+.news-metadata, .news-detail-assets, .news-panel-copy { padding: 0 20px 18px; margin: 0; }
+.news-metadata > div { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(0, 2fr); gap: 8px; padding: 9px 0; border-top: 1px solid var(--border); font-size: .88rem; }
+.news-metadata dt { font-weight: 600; }
+.news-metadata dd { margin: 0; }
+.news-detail-assets { display: grid; gap: 12px; font-size: .88rem; }
+@media (max-width: 720px) {
+  .news-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .news-story { padding: 16px; }
+  .news-filters, .news-metadata, .news-detail-assets, .news-panel-copy { padding-inline: 15px; }
+  .news-filters .foundation-filters > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .news-filters .field { min-width: 0; }
+  .news-filters .field > input, .news-filters .field > select { width: 100%; min-width: 0; padding-inline: 8px; }
+  .news-clear { grid-column: 1 / -1; }
+}

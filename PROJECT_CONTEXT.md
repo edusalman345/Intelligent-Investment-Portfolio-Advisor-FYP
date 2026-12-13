@@ -2,7 +2,8 @@
 
 Snapshot 2026-12-13. Frontend foundation base `48dcfa39855d70cc3a8172a2efc015a25939ba6c`.
 The most recent verified application checkpoint in that base is `7ea65ea`.
-The current deliverable is **Frontend Foundation and Design System**. The
+The current deliverable is **M5 Financial News Processing frontend** on
+`feature/frontend-foundation`, continued from `cd32bc1`. The
 Pakistan-first integration plan stays in effect for its own workstream. [Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) ·
 [Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) · [Source registry](docs/DATA_SOURCE_REGISTRY.md).
 Read [AGENTS.md](AGENTS.md) first, then compare this base with the current branch
@@ -251,12 +252,31 @@ and was removed. Independent source review passed after the read-only selector
 correction. `npm audit --audit-level=moderate` reported five inherited findings
 (four high, one critical), so the branch remains for draft review.
 
+### M5 frontend checkpoint
+
+The development-only News feed, article detail and administrator operations
+screens cover NEWS-01 through NEWS-05. The source catalog and collection runs
+use deterministic local state. Feed filters cover category, source, PSX asset
+and PKT date. Canonical cards retain duplicate-source evidence, and detail
+distinguishes publication, discovery and ingestion. The existing protected
+workspace checks `ADMIN` before rendering operations. Production builds
+exclude the News entry and fixtures. This phase added no API, migration or
+real news provider. The primary PSX/PKR checkout remains separate.
+
+Node 24.23.0 lint, typecheck, build, 42 web and 33 API unit tests passed.
+Targeted Chrome Playwright passed four M5 tests and the foundation test on a
+disposable setup. The full legacy E2E suite was outside the M5 run and the
+earlier branding/teardown timeout remains open. The current `npm audit --json`
+failed on inherited findings in the unchanged dependency tree, including
+cross-spawn, minimatch, React Router, ws and dependent entries. Independent
+source re-review passed. [News evidence](docs/ui-evidence/m5-news) ·
+[Draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4)
+
 ## Next steps
 
-1. Review the frontend foundation before implementing further modules.
-2. After approval, start with M5 News list/detail using the shared filter,
-   table and evidence components and a typed frontend preview adapter. Reuse
-   its evidence in M4 Signals and M6 Events. Add M7–M9 and then M10–M12 in
-   dependency order. Connect a live adapter only when its API is ready.
+1. Review the M5 frontend and screenshots in the draft PR.
+2. On approval of the next frontend phase, build M4 Signals and reuse M5
+   article evidence in M6 Events. Connect live news only after source rights,
+   API contracts and server-side authorization are ready.
 3. Reconcile the verified PSX/PKR and dependency checkpoint separately. Licensed
    data integration still requires source rights and scoped approval.
