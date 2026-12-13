@@ -1,13 +1,14 @@
 # IIPA project context
 
-Snapshot 2026-12-13. Frontend foundation base `48dcfa39855d70cc3a8172a2efc015a25939ba6c`.
-The most recent verified application checkpoint in that base is `7ea65ea`.
-The current deliverable is **M5 Financial News Processing frontend** on
-`feature/frontend-foundation`, continued from `cd32bc1`. The
-Pakistan-first integration plan stays in effect for its own workstream. [Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) ·
-[Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) · [Source registry](docs/DATA_SOURCE_REGISTRY.md).
-Read [AGENTS.md](AGENTS.md) first, then compare this base with the current branch
-and working tree. This is a handoff, not a replacement for requirements or test evidence.
+Snapshot 2026-12-13. Current deliverable **M4 ML Intelligence Engine frontend**
+on `feature/frontend-foundation`, continued from the accepted M5 checkpoint
+`b934825`. The foundation branched at `48dcfa39855d70cc3a8172a2efc015a25939ba6c`;
+the most recent verified application checkpoint in that base is `7ea65ea`.
+The Pakistan-first integration plan remains a separate workstream.
+[Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md)
+[Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) / [Source registry](docs/DATA_SOURCE_REGISTRY.md).
+Read [AGENTS.md](AGENTS.md) first and compare the recorded checkpoints with the
+current branch and working tree.
 
 ## Project overview
 
@@ -78,8 +79,8 @@ support the three P1 Mid completion entries.
 | **1. User Authentication** · `COMPLETED` (P1 Mid) | Registration/login, password management, roles, profile, sessions. Implemented email/password and Google sign-in/linking, recovery, password changes, investor/admin enforcement and revocation. Recovery delivery uses a private local outbox. Production mail is pending. | `auth.ts`, `google.ts`, `auth-context.ts`, `AuthPages.tsx`, `Settings.tsx`. `/auth/*`, `/me`. Users, preferences, identities, sessions, OAuth transactions, reset tokens and audit logs. PostgreSQL and optional configured Google Web OAuth client. Auth unit/integration, race and browser coverage. Owner confirmed real localhost Google login/logout on Nov 11; earlier linking acceptance is in [P1 validation](docs/p1-validation.md). |
 | **2. Portfolio Management** · `COMPLETED` (P1 Mid) | Portfolio creation, holdings, transactions, valuation and watchlists. Implemented edits/archive, fractional ledger/cash records, reversals, holdings and cached-price valuation. Event-driven snapshots satisfy accepted history scope. Daily reconstruction is a future enhancement. | `portfolio.ts`, `ledger.ts`, `valuation.ts`, `Portfolios.tsx`, `Watchlists.tsx`. `/portfolios/*`, `/watchlists/*`. Portfolios, transactions, holdings, valuation snapshots, watchlists and items. Depends on M1 and M3 prices; USD only with separate cash. Unit, ownership/concurrency integration and real-cache browser coverage. Missing/stale quotes are disclosed. |
 | **3. Market Data Management** · `COMPLETED` (P1 Mid) | Collection, latest price updates, historical data, trading volume and validation. Implemented US/USD equity discovery, daily OHLCV, provider status, admin refresh and diagnostics. Expanded live economic feeds remain deferred; existing fixture observations are labeled. | `market.ts`, `market-provider.ts`, `Markets.tsx`. `/assets/*`, `/market/*`. Assets, sources, quotes, bars, economic observations/indicators, ingestion runs and issues. PostgreSQL and authorized Alpha Vantage credentials/quota. Unit, discovery/market integration and five-stock provider/cache/browser evidence. Data is EOD; compact history is unadjusted and up to 100 bars per fetch. |
-| **4. ML Intelligence Engine** · `NOT_STARTED` (P1 Final) | Pending sentiment, anomaly and activity trend detection, model training and evaluation. FastAPI health is shared groundwork only. | Candidate integration point `services/analytics`. Needs approved labeled data, validated inputs and evaluation criteria. |
-| **5. Financial News Processing** · `NOT_STARTED` (P1 Final) | Pending news-source integration, collection, categorization, deduplication and metadata. | Needs authorized feed, data rights and ingestion limits. |
+| **4. ML Intelligence Engine** · `NOT_STARTED` (P1 Final) | Frontend preview covers sentiment, anomaly and activity trend detection, model training history and evaluation. Analytics implementation remains pending. | Candidate integration point `services/analytics`. Needs approved labeled data, validated inputs and evaluation criteria. |
+| **5. Financial News Processing** · `NOT_STARTED` (P1 Final) | Frontend preview covers news-source integration, collection, categorization, deduplication and metadata. Provider integration remains pending. | Needs authorized feed, data rights and ingestion limits. |
 | **6. Event Detection Engine** · `NOT_STARTED` (P1 Final) | Pending event identification/classification, entity extraction, significance and related-event detection. | Depends on normalized news and evaluated classification/entity methods. |
 | **7. Impact Relevance Engine** · `NOT_STARTED` (P2 Mid) | Pending asset-event mapping, portfolio relevance, sector impact, historical comparison and scoring. | Depends on event and asset identities, M2 holdings and historical observations. |
 | **8. Portfolio Risk Analysis** · `NOT_STARTED` (P2 Mid) | Pending allocation, concentration, volatility, exposure and risk indicators. Current valuation supplies inputs only. | Depends on portfolio holdings, consistent market history and risk methodology. |
@@ -272,11 +273,40 @@ cross-spawn, minimatch, React Router, ws and dependent entries. Independent
 source re-review passed. [News evidence](docs/ui-evidence/m5-news) ·
 [Draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4)
 
+### M4 frontend checkpoint
+
+The development-only Intelligence workspace covers ML-01 through ML-05. Investors can
+review PSX sentiment, market/news anomalies and activity trends with asset and
+Pakistan-calendar date filters. Administrators can inspect simulated run history
+and compare compatible evaluation snapshots using the documented metrics. Signals
+reuse canonical M5 article routes via a shared evidence contract. The adapter
+boundary is ready for future integration. No model execution, provider/API calls,
+dependency changes or migrations were introduced.
+
+Changes include `apps/web/src/intelligence`, the protected wiring in `App.tsx` and
+the Modules directory, the shared `foundation/articleEvidence.ts` contract and
+`tests/e2e/intelligence.spec.ts`. This work used the isolated frontend checkout.
+[Screenshot evidence](docs/ui-evidence/m4-intelligence)
+[Draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4)
+
+Node 24.23.0 workspace lint, typecheck and build passed. `npm test` passed
+45 web and 33 API unit tests. `npm run test:db` passed all 56 integration tests
+on disposable PostgreSQL, including cross-user controls. Focused Playwright
+passed five M4, four M5 and one foundation test on Chrome with a separate
+disposable PostgreSQL database. The preview browser tests detected zero API
+requests outside the session endpoint. The production bundle excluded the
+preview routes and fixture markers. Six desktop and one mobile screenshot
+were captured from synthetic records.
+
+`npm audit --audit-level=moderate --json` failed on 13 inherited entries
+(12 high, one critical). The lockfile was unchanged. The legacy full E2E suite
+was outside this run. Its earlier branding/teardown timeouts and skipped
+recorded-real-data scenario remain separate from the scoped browser results.
+
 ## Next steps
 
-1. Review the M5 frontend and screenshots in the draft PR.
-2. On approval of the next frontend phase, build M4 Signals and reuse M5
-   article evidence in M6 Events. Connect live news only after source rights,
-   API contracts and server-side authorization are ready.
-3. Reconcile the verified PSX/PKR and dependency checkpoint separately. Licensed
-   data integration still requires source rights and scoped approval.
+1. Review the M4 frontend and screenshot evidence in draft PR #4.
+2. After approval, start the M6 Event Detection frontend and reuse the M5
+   article evidence contract. Live integration requires approved data rights,
+   API contracts and server-side authorization.
+3. Reconcile the PSX/PKR and dependency security checkpoint separately.
