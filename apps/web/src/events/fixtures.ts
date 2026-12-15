@@ -5,6 +5,10 @@ import type {
 } from './model';
 
 const signalSections = { sentiment: 'sentiment', anomaly: 'anomalies', trend: 'trends' } as const;
+function signalPath(id: string, kind: Signal['kind']) {
+  return `/intelligence/${signalSections[kind]}?${new URLSearchParams({ signal: id })}`;
+}
+
 const psoVolumeObservationId = 'pso-volume-anomaly:2026-12-11T10:00:00Z';
 const energyArticle: EventEvidenceRef = {
   kind: 'article', id: 'energy-import-cost-scenarios', excerpt: 'Energy import-cost scenarios',
@@ -171,6 +175,7 @@ function marketObservations(signals: readonly Signal[]): readonly MarketObservat
     id: `${signal.id}:${item.asOf}`,
     title: item.title,
     source: item.source,
+    href: signalPath(signal.id, signal.kind),
     observedAt: item.asOf,
     assetId: signal.assetId,
     value: signal.observed,
@@ -195,7 +200,7 @@ export function createEventFixtureAdapter(intelligenceAdapter: Pick<Intelligence
         observations: marketObservations(evidence.signals),
         signals: evidence.signals.map(({ id, kind, title, observedAt, articleIds }) => ({
           id, kind, title, observedAt, articleIds,
-          href: `/intelligence/${signalSections[kind]}?${new URLSearchParams({ signal: id })}`,
+          href: signalPath(id, kind),
         })),
       };
     },

@@ -88,6 +88,7 @@ export interface MarketObservationEvidence {
   readonly id: string;
   readonly title: string;
   readonly source: string;
+  readonly href: string;
   readonly observedAt: string;
   readonly assetId: string;
   readonly value: number | null;

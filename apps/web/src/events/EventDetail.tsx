@@ -32,7 +32,7 @@ function EventStatus({ status }: { status: DetectedEvent['status'] }) {
   return <Badge tone={status === 'identified' ? 'green' : 'warning'}>{eventStatusLabels[status]}</Badge>;
 }
 
-function EvidenceItems({ dataset, evidence, compact = false }: {
+export function EventEvidenceItems({ dataset, evidence, compact = false }: {
   dataset: EventDataset;
   evidence: readonly EventEvidenceRef[];
   compact?: boolean;
@@ -74,7 +74,7 @@ function EvidenceItem({ dataset, reference, compact }: {
   if (!observation) return <span className="muted">Market observation unavailable</span>;
   const asset = dataset.assets.find(item => item.id === observation.assetId);
   return <>
-    <strong>{observation.title}</strong>
+    <Link className="text-link" to={observation.href}>{observation.title}</Link>
     {!compact && <>
       <p>{observation.source} &middot; Observed <EventTime value={observation.observedAt}/></p>
       {asset && observation.value !== null && <p>{asset.symbol} &middot; {observation.unit === 'PKR'
@@ -160,7 +160,7 @@ function SignificanceSection({ significance, dataset, preview }: {
         {significance.factors.map(factor => <li key={factor.name}>
           <strong>{factor.name}</strong>
           <p>{factor.assessment ?? <Badge tone="warning">Evidence unavailable</Badge>}</p>
-          {factor.evidence.length > 0 && <EvidenceItems dataset={dataset} evidence={factor.evidence} compact/>}
+          {factor.evidence.length > 0 && <EventEvidenceItems dataset={dataset} evidence={factor.evidence} compact/>}
         </li>)}
       </ul>
     </div>
@@ -189,7 +189,7 @@ function RelatedEventsSection({ event, dataset }: { event: DetectedEvent; datase
             <Badge>{relation.type}</Badge><ConfidenceIndicator confidence={relation.confidence}/>
           </div>
           <p>{relation.note}</p>
-          <EvidenceItems dataset={dataset} evidence={relation.evidence} compact/>
+          <EventEvidenceItems dataset={dataset} evidence={relation.evidence} compact/>
         </li>)}
       </ol> : <p className="muted">No related developments are recorded for this event.</p>}
     </div>
@@ -220,12 +220,13 @@ export function EventDetail({ dataset, event, preview }: {
     <div className="event-detail">
       <nav className="event-detail-nav" aria-label="Event detail sections">
         <Link className="text-link" to="/events/feed">Back to events feed</Link>
+        {import.meta.env.DEV && preview && <Link className="text-link" to={`/relevance?${new URLSearchParams({ event: event.id })}`}>Explore impact relevance</Link>}
         {detailSections.map(section => <a key={section.id} href={`#${section.id}`}>{section.title}</a>)}
       </nav>
       <div id="classification" tabIndex={-1}><ClassificationSection event={event}/></div>
       <div id="supporting-evidence" tabIndex={-1}>
         <Panel title="Supporting evidence">
-          <div className="event-detail-content"><EvidenceItems dataset={dataset} evidence={event.evidence}/></div>
+          <div className="event-detail-content"><EventEvidenceItems dataset={dataset} evidence={event.evidence}/></div>
         </Panel>
       </div>
       <div id="identified-entities" tabIndex={-1}><EntitiesSection event={event} dataset={dataset}/></div>
