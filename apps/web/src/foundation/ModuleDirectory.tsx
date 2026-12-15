@@ -25,6 +25,7 @@ export function ModuleDirectory() {
             {module.liveRoute && <TextLink to={module.liveRoute}>Open {module.title}</TextLink>}
             {import.meta.env.DEV && module.id === 4 && <TextLink to="/intelligence">Open Intelligence preview</TextLink>}
             {import.meta.env.DEV && module.id === 5 && <TextLink to="/news">Open News preview</TextLink>}
+            {import.meta.env.DEV && module.id === 6 && <TextLink to="/events">Open Event Detection preview</TextLink>}
           </li>)}
         </ul>
       </div>

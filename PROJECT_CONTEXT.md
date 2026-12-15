@@ -1,12 +1,12 @@
 # IIPA project context
 
-Snapshot 2026-12-13. Current deliverable **M4 ML Intelligence Engine frontend**
-on `feature/frontend-foundation`, continued from the accepted M5 checkpoint
-`b934825`. The foundation branched at `48dcfa39855d70cc3a8172a2efc015a25939ba6c`;
+Snapshot 2026-12-15. Current deliverable **M6 Event Detection Engine frontend**
+on `feature/frontend-foundation`, continued from the verified M4 checkpoint
+`e83b205`. The foundation branched at `48dcfa39855d70cc3a8172a2efc015a25939ba6c`;
 the most recent verified application checkpoint in that base is `7ea65ea`.
 The Pakistan-first integration plan remains a separate workstream.
-[Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md)
-[Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) / [Source registry](docs/DATA_SOURCE_REGISTRY.md).
+[Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md),
+[scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and [source registry](docs/DATA_SOURCE_REGISTRY.md).
 Read [AGENTS.md](AGENTS.md) first and compare the recorded checkpoints with the
 current branch and working tree.
 
@@ -81,7 +81,7 @@ support the three P1 Mid completion entries.
 | **3. Market Data Management** · `COMPLETED` (P1 Mid) | Collection, latest price updates, historical data, trading volume and validation. Implemented US/USD equity discovery, daily OHLCV, provider status, admin refresh and diagnostics. Expanded live economic feeds remain deferred; existing fixture observations are labeled. | `market.ts`, `market-provider.ts`, `Markets.tsx`. `/assets/*`, `/market/*`. Assets, sources, quotes, bars, economic observations/indicators, ingestion runs and issues. PostgreSQL and authorized Alpha Vantage credentials/quota. Unit, discovery/market integration and five-stock provider/cache/browser evidence. Data is EOD; compact history is unadjusted and up to 100 bars per fetch. |
 | **4. ML Intelligence Engine** · `NOT_STARTED` (P1 Final) | Frontend preview covers sentiment, anomaly and activity trend detection, model training history and evaluation. Analytics implementation remains pending. | Candidate integration point `services/analytics`. Needs approved labeled data, validated inputs and evaluation criteria. |
 | **5. Financial News Processing** · `NOT_STARTED` (P1 Final) | Frontend preview covers news-source integration, collection, categorization, deduplication and metadata. Provider integration remains pending. | Needs authorized feed, data rights and ingestion limits. |
-| **6. Event Detection Engine** · `NOT_STARTED` (P1 Final) | Pending event identification/classification, entity extraction, significance and related-event detection. | Depends on normalized news and evaluated classification/entity methods. |
+| **6. Event Detection Engine** · `NOT_STARTED` (P1 Final) | Frontend preview covers event identification, classification, entity identification, significance and related developments. Analytics implementation remains pending. | Depends on normalized news and evaluated classification/entity methods. |
 | **7. Impact Relevance Engine** · `NOT_STARTED` (P2 Mid) | Pending asset-event mapping, portfolio relevance, sector impact, historical comparison and scoring. | Depends on event and asset identities, M2 holdings and historical observations. |
 | **8. Portfolio Risk Analysis** · `NOT_STARTED` (P2 Mid) | Pending allocation, concentration, volatility, exposure and risk indicators. Current valuation supplies inputs only. | Depends on portfolio holdings, consistent market history and risk methodology. |
 | **9. Forecasting Engine** · `NOT_STARTED` (P2 Mid) | Pending trend analysis, training, forecast generation/evaluation and uncertainty reporting. | Needs time series and approved validation/backtesting design. |
@@ -303,10 +303,42 @@ were captured from synthetic records.
 was outside this run. Its earlier branding/teardown timeouts and skipped
 recorded-real-data scenario remain separate from the scoped browser results.
 
+### M6 frontend checkpoint
+
+The authenticated development preview covers EVENT-01 through EVENT-05 with an
+overview, filterable feed, and event detail sections for classification, evidence,
+entities, general significance and related developments. Investor and administrator
+access is read-only. The typed adapter reuses canonical M5 articles and links
+to exact M4 signals, alongside attributable market observations. Stable event and
+entity identifiers and PSX asset mappings support future M7 reuse. Unconfirmed
+entities and missing or conflicting evidence stay visible. All scores are simulated.
+No APIs, database changes, dependency changes or analytical services were introduced.
+
+Changes are scoped to `apps/web/src/events`, protected routing and the Modules
+directory, `tests/e2e/events.spec.ts` and the screenshot evidence. Development
+used the isolated frontend checkout.
+[Feature-to-screenshot matrix](docs/ui-evidence/m6-events/README.md)
+[Draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4)
+
+Node 24.23.0 workspace lint, typecheck and production build passed. Bundle checks
+found core routes and excluded M4, M5 and M6 preview routes, styles and fixture
+markers. `npm test` passed 49 web and 33 API tests. `npm run test:db` passed all
+56 PostgreSQL integration tests on a disposable database, including cross-user
+authorization. Focused Chrome Playwright passed 15 tests across M6, M4, M5 and
+the foundation, with zero API requests outside the session endpoint. Six desktop
+captures and one mobile capture are linked in the matrix. Independent source
+re-review passed.
+
+The Phase 4 npm audit reported 13 inherited dependency findings (12 high and
+one critical) in the unchanged lockfile. The full legacy E2E suite was outside
+this run. The earlier branding and teardown timeouts and fixture-mode skip of
+recorded real data remain separate from the scoped browser results.
+
 ## Next steps
 
-1. Review the M4 frontend and screenshot evidence in draft PR #4.
-2. After approval, start the M6 Event Detection frontend and reuse the M5
-   article evidence contract. Live integration requires approved data rights,
-   API contracts and server-side authorization.
-3. Reconcile the PSX/PKR and dependency security checkpoint separately.
+1. Review the M6 preview and screenshot matrix in draft PR #4.
+2. On approval of the next phase, reuse M6 event, entity, asset and evidence
+   identifiers in the M7 Impact Relevance frontend.
+3. Reconcile the PSX/PKR and dependency security checkpoint separately. Live
+   integration still requires approved data rights, API contracts and server-side
+   authorization.
