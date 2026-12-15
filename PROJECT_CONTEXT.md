@@ -1,9 +1,9 @@
 # IIPA project context
 
 Snapshot verified 2026-12-15. The latest application checkpoint is
-`d9034e085a2515655ad9a36abac0a2631416d83b` on `feature/frontend-foundation`.
-Phase 4 ended at the M6 Event Detection frontend. The next frontend phase is
-M7 Impact Relevance when assigned. Read [AGENTS.md](AGENTS.md) and
+`1f6c9fbd5d7f580aff486d0dd23015d3f262a01d` on `feature/frontend-foundation`.
+Phase 5 completed the M7 Impact Relevance development preview. Begin M8
+Portfolio Risk Analysis when assigned. Read [AGENTS.md](AGENTS.md) and
 [Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
 and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
 [session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
@@ -28,7 +28,7 @@ Proposal PDF is local-only and was cross-checked during P1 Final preflight.
 | P1 Final | M4 ML Intelligence Engine | Development preview for sentiment, anomalies, activity trends, simulated training history and evaluation. |
 | P1 Final | M5 Financial News Processing | Development preview for sources, collection, categorization, duplicates and metadata. |
 | P1 Final | M6 Event Detection Engine | Development preview for identification, classification, entities, significance and related events. |
-| P2 Mid | M7 Impact Relevance Engine | Planned. Uses events, PSX asset and sector mappings, holdings and historical comparisons. |
+| P2 Mid | M7 Impact Relevance Engine | Development preview covering asset mappings, owned sample portfolios, sector hypotheses, historical comparisons and versioned scores. [REL-01 through REL-05 screenshots](docs/ui-evidence/m7-relevance/README.md) |
 | P2 Mid | M8 Portfolio Risk Analysis | Planned. Uses holdings, prices and exposure inputs. |
 | P2 Mid | M9 Forecasting Engine | Planned. Uses time series, evaluation history and uncertainty. |
 | P2 Final | M10 Scenario Analysis | Planned. Uses holdings, risk and scenario inputs. |
@@ -55,11 +55,15 @@ custody and guaranteed investment advice are outside scope.
   readiness endpoints. Analytical pipelines, live news ingestion, and M4 through M12
   backend features are pending.
 - The protected module directory is available in production. Synthetic previews
-  for the foundation and M4 through M6 use Vite `import.meta.env.DEV` lazy imports,
+  for the foundation and M4 through M7 use Vite `import.meta.env.DEV` lazy imports,
   module-specific typed adapters and explicit preview labels. M4 reads M5's
   canonical article evidence. M6 adds typed event, entity, asset, relation and
   evidence references with optional M4 signals. M4 training/evaluation and M5
   operations are admin-only. M6 is read-only for authenticated users.
+- [M7 relevance contracts](apps/web/src/relevance/model.ts) link to exact M6
+  event, asset, entity and evidence IDs. The preview joins account-scoped PKR
+  sample holdings to supported links and uses preset synthetic scores.
+  The holding snapshot and attributable score types can inform M8 and M12.
 
 ## Pakistan-first direction
 
@@ -95,17 +99,15 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 
 ## Validation and limitations
 
-At the M6 checkpoint, lint, typecheck, build, 49 web tests, 33 API unit tests,
-56 disposable PostgreSQL tests and 15 focused Chromium tests passed locally.
-The build excluded preview entry points and fixture markers. See the
-[M6 screenshot matrix](docs/ui-evidence/m6-events/README.md) and the detailed
-handoff for commands, prior checkpoints and remote job links.
+See the [M7 verification record](docs/FRONTEND_HANDOFF.md#m7-validation) for
+commands, local outcomes and CI links. Focused checks exercise all six preview
+views, ownership boundaries, M4/M5/M6 evidence, state handling and desktop
+and mobile interactions. Production bundles exclude the M7 preview.
 
-Remote M6 application CI failed on three full-suite browser timeouts, the
-dependency audit, and analytics test collection with warnings treated as errors.
-Orchestration policy passed. The last npm audit recorded 12 high and one
-critical finding in the unchanged frontend lockfile. Keep this distinct from
-the separate PSX security work. P1 still has daily/limited market history,
-provider quotas, a local outbox for recovery, and unverified production runtime.
+Branding, P1 lifecycle and subscription browser timeouts were already present
+at the M6 handoff, as were analytics collection failing on an OpenTelemetry
+deprecation warning and the npm audit findings in the frontend lockfile
+(12 high, one critical). P1 still has daily/limited market history, provider
+quotas, a local outbox for recovery, and unverified production runtime.
 The [previous context](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/blob/d9034e085a2515655ad9a36abac0a2631416d83b/PROJECT_CONTEXT.md)
 retains older validation snapshots and architectural decisions.
