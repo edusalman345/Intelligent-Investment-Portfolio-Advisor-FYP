@@ -1,0 +1,195 @@
+# IIPA frontend handoff
+
+Verified 2026-12-15. Start with the [compact session guide](CODEX_START_HERE.md)
+and [project context](../PROJECT_CONTEXT.md). This document records the M6
+application checkpoint and the boundaries for future frontend work.
+
+## A. Current development state
+
+| Item | Verified value |
+| --- | --- |
+| Repository | [Intelligent Investment Portfolio Advisor FYP](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP) |
+| Active branch | `feature/frontend-foundation`, in the isolated `.tmp/frontend-foundation` worktree |
+| Latest application commit | [`d9034e085a2515655ad9a36abac0a2631416d83b`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/d9034e085a2515655ad9a36abac0a2631416d83b), M6 Event Detection frontend |
+| Frontend base | `48dcfa39855d70cc3a8172a2efc015a25939ba6c` on `docs/p1-final-preflight` |
+| Pull request | [#4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4), open draft from `feature/frontend-foundation` into `docs/p1-final-preflight`. Unmerged. Verify the current head after this documentation update. |
+| Working tree | Frontend worktree clean and matched the remote at the start of the handoff. |
+| Other checkout | Primary worktree on `feature/p1-pakistan-market-foundation` at `48dcfa3`, with uncommitted PSX/PKR UI, contracts, portfolio and market API work, dependency changes and tests. It also contains an untracked proposed migration 003, a local Proposal PDF and editor files. Preserve them in place. |
+| Release | No merge or deployment performed by the frontend workstream. The active production revision and runtime were outside this verification. See the [EC2 runbook](../deploy/ec2/README.md) for recorded deployment procedures. |
+
+Completed in order: Phase 1 shared foundation (`cd32bc1`), Phase 2 M5 Financial
+News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), and Phase 4 M6 Event
+Detection (`d9034e0`). M1 through M3 and the separate Subscription Plans enhancement
+were working before the frontend phases. M7 through M12 currently have directory
+entries and approved feature labels.
+
+## B. Frontend architecture
+
+| Location | Responsibility |
+| --- | --- |
+| [App.tsx](../apps/web/src/App.tsx) | Browser router, authenticated workspace, mobile sidebar and development-only route entry points. |
+| [auth.tsx](../apps/web/src/auth.tsx), [api.ts](../apps/web/src/api.ts) | Session context and same-origin API transport. Existing auth redirects, cookie handling and CSRF remain authoritative. |
+| [pages/](../apps/web/src/pages) | Working dashboard, authentication, portfolios, watchlists, markets, settings and subscription screens. |
+| [styles.css](../apps/web/src/styles.css), [ui.tsx](../apps/web/src/ui.tsx), [charts.tsx](../apps/web/src/charts.tsx) | Existing IIPA visual tokens and responsive workspace styling, base UI primitives and Chart.js visualizations. |
+| [foundation/](../apps/web/src/foundation) | Grouped module directory, shared layout, selectors, financial metrics, data tables, filters, charts, status/confidence, evidence, resource states and synthetic-data badge. The feature index lists all 60 approved features. |
+| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events) | Module screens, typed models, deterministic fixture adapters and contract tests. |
+| [test configuration](../playwright.config.ts), [browser specs](../tests/e2e), [UI evidence](ui-evidence) | Disposable database guards, scoped browser coverage, and desktop/mobile screenshots. |
+
+Use the existing forest-colored workspace, neutral panels, native labeled
+controls, visible focus and responsive layouts. Keep module navigation in the
+protected `/modules` directory. Use the same route structure for preview
+navigation and deep links. The directory remains in production with unfinished
+modules marked as planned. In Vite development it links to the foundation
+preview (`/modules/preview`), M5 (`/news`), M4 (`/intelligence`), and M6
+(`/events`). The session guard redirects anonymous visitors to sign-in.
+M5 `/news/operations` and M4 `/intelligence/runs` and
+`/intelligence/evaluation` restrict access to `ADMIN`. M6 overview, feed and
+detail are read-only for signed-in investors and administrators. These preview
+guards do not establish authorization for future server endpoints.
+
+The app lazy-imports each preview behind `import.meta.env.DEV` and gates its
+directory link. Keep fixture imports local to development entry points or other
+development-only adapters. Inject the adapter into screens and reuse the
+foundation's loading, error and empty patterns. Preview data comes from
+deterministic local fixtures and requests no unfinished API endpoints. The
+production bundle check at M6 verified core routes and excluded preview links,
+module-specific styles, and fixture markers.
+
+### Evidence and identifiers
+
+- **M5 supplies canonical news.** Use [ArticleEvidence](../apps/web/src/foundation/articleEvidence.ts)
+  to keep stable article/group IDs, publication time, source and canonical
+  route. Duplicate reports point to the canonical article and retain source
+  provenance. Publication, discovery and collection timestamps are distinct.
+- **M4 adds signals.** Its adapter consumes the M5 feed and emits sentiment,
+  anomaly and trend records. Article links preserve IDs. Market observations
+  record source and timestamp. Model comparisons require matching feature,
+  evaluation split, date window and metric set.
+- **M6 composes evidence.** [Event model](../apps/web/src/events/model.ts)
+  holds stable events, entity IDs, asset mappings, article/signal/observation
+  references and typed relations. M4 signals are optional. M6 points to
+  canonical M5 articles and can deep-link to the selected M4 signal. Preserve
+  source cutoffs, repeated coverage, ambiguity and missing inputs. Design
+  M7 around these IDs and references, with portfolio relevance separate from
+  the existing general event significance score.
+
+## C. Completed module coverage and checks
+
+| Area | Coverage and evidence |
+| --- | --- |
+| M1 Authentication | Registration, email and Google sign-in/linking, recovery, account and session controls. Role checks and revocation have API and integration coverage. Recovery uses a private local outbox. [P1 validation](p1-validation.md) |
+| M2 Portfolio Management | Creates, edits and archives USD portfolios. Decimal transaction replay handles fractional trades, cash and reversals. Holdings/valuation use eligible cached observations, with provenance and missing/stale states. Watchlists are owner-scoped. [P1 acceptance](p1-real-world-acceptance.md) |
+| M3 Market Data Management | US/USD discovery and Alpha Vantage daily OHLCV, quote/volume display, admin refresh/diagnostics, and validation, cooldown and quota safeguards. Earlier real-provider browser evidence covers five symbols. [P1 real-data captures](ui-evidence/p1-real-2026-10-27) |
+| Subscription Plans | Protected informational Free and Pro Coming Soon catalog. No checkout or entitlement changes. [Subscription captures](ui-evidence/subscription-2026-10-27) |
+| M4 ML Intelligence | Six views for overview, sentiment, market/news anomalies, activity trends, training runs and evaluation. Simulated results, abstention, M5 article evidence, and compatible holdout comparisons. [M4 screenshots](ui-evidence/m4-intelligence) |
+| M5 Financial News | Filtered news feed, canonical article detail, related PSX assets, duplicate grouping and admin operations with simulated collection runs. [M5 screenshots](ui-evidence/m5-news) |
+| M6 Event Detection | Overview, filtered feed and detail covering all five EVENT features. Exact M4/M5 links, PKT date filtering, detected and uncertain entities, five-factor simulated significance and reciprocal timeline navigation. [M6 screenshot coverage matrix](ui-evidence/m6-events/README.md) |
+
+At `d9034e0` the Windows local validation used Node 24.23.0. Workspace lint,
+typecheck and build passed. `npm test` passed 49 web and 33 API unit tests.
+`npm run test:db` passed 56 tests on disposable PostgreSQL, including
+cross-user authorization. The following focused Chromium command passed all
+15 tests (M6 5, M4 5, M5 4, foundation 1). Preview specs permitted the
+session request and observed zero unexpected API calls. Independent source
+re-review, staged whitespace and tracked credential filename checks passed.
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+npm.cmd run test:db
+npm.cmd run test:e2e -- tests/e2e/events.spec.ts tests/e2e/intelligence.spec.ts tests/e2e/news.spec.ts tests/e2e/foundation.spec.ts --global-timeout=120000
+```
+
+Use distinct disposable databases for `TEST_DATABASE_URL` and browser
+`DATABASE_URL`, each with its required test naming. Use Node 24.x. The local
+Chrome run used `E2E_BROWSER_CHANNEL=chrome` in fixture mode. Stop a running
+local demo before a Playwright run if it owns ports 5173 or 3001. Verify a
+process belongs to your task before stopping it. For a demo use the
+[guarded launcher](../LOCAL_DEMO_SETUP.md) with private local configuration,
+rather than seeding the development database with test data.
+On 2026-12-15 the development URL `http://localhost:5173/events` and API
+readiness at `http://127.0.0.1:3001/ready` returned HTTP 200. Sign-in is
+required to view the event workspace. Recheck before relying on live local state.
+
+## D. Current problems
+
+### Remote CI at the M6 application checkpoint
+
+On 2026-12-15 both the [M6 PR run](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445320044) and
+[M6 push run](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445310841) concluded **failure**.
+The [Orchestration Policy Check](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445319838) passed.
+The app jobs and logs showed the following results.
+
+| Job | Verified result |
+| --- | --- |
+| PostgreSQL and browser | Database step completed. Full browser suite reported 15 passes, 3 timeouts and 1 skip. The timed-out specs were branding (45 s), P1 lifecycle (120 s) and subscription (45 s). The real stored-data spec skipped in fixture mode. The foundation and M4 through M6 tests passed. [PR job](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445320044/job/152204851328) |
+| Analytics | `python -m pytest -W error` stopped during health-test collection on the `opentelemetry._logs` deprecation warning. Subsequent lint, audit and wheel steps did not establish a passing result in that job. [PR job](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445320044/job/152204851673) |
+| Windows quality | Lint, typecheck, unit tests and build reached the audit step. The explicit npm audit failed and reported 13 findings. [PR job](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445320044/job/152204851743) |
+| Ubuntu quality | Cancelled. The run did not establish a Linux quality pass. [PR job](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49445320044/job/152204851851) |
+
+Earlier Windows full-suite attempts recorded branding/teardown timeouts.
+The focused local M6 run excluded the legacy specs. The underlying causes of
+the legacy browser timeouts have not been established. The M6 local
+`npm audit --audit-level=moderate --json` also exited 1, with 12 high and
+one critical affected entries. These include `cross-spawn` (critical),
+`minimatch`, React Router, `ws`, ESLint and TypeScript ESLint dependents.
+Use fresh audit output for any dependency remediation. Preserve the existing
+CI checks and report cancellation or skipped steps separately.
+
+### Integration and operational limits
+
+- The frontend branch retains the working US/USD P1 Mid backend. Its market
+  limits include quotas, end-of-day observations, compact history of up to 100
+  bars per fetch, unadjusted bars and potentially stale cached values.
+- The separate PSX/PKR checkout has uncommitted foundational code. Its runtime,
+  migrations and dependency remediation were outside this handoff. Do not
+  merge, copy or apply its untracked migration as part of frontend work.
+- The Pakistan-first target needs rights-cleared PSX daily and intraday coverage,
+  KSE-100 conventions, publisher permissions and Pakistan-focused evaluation
+  labels before live integration. Supervisor confirmation remains pending where
+  applicable. [Market scope](PAKISTAN_MARKET_SCOPE.md) and
+  [verified planning sources](DATA_SOURCE_REGISTRY.md) record the open items.
+- Public runtime, current production OAuth, email delivery, and restore status
+  were not verified. The local recovery outbox and past deployment evidence
+  establish limited development evidence.
+
+## E. Next development phases
+
+Begin each phase only when assigned. Read the matching [PRD section](../IFMS_PRD_v1.0.docx)
+and [TRD](../IFMS_TRD_v1.0.docx) plus the relevant adapters and browser specs.
+
+| Phase | Approved features and frontend dependency |
+| --- | --- |
+| M7 Impact Relevance `REL-01` through `REL-05` | Asset-event mapping, portfolio relevance, sector impact, historical comparison and relevance scoring. Reuse M6 event/entity/asset IDs and M4/M5 evidence. Use a labeled synthetic portfolio context compatible with the M2 holdings shape. Keep user-specific relevance separate from M6 significance and express possible effects as hypotheses. |
+| M8 Portfolio Risk `RISK-01` through `RISK-05` | Allocation, concentration, volatility, exposure and risk indicators. Needs M2 portfolio/holding shapes and coherent price history and asset/sector context from M3 or labeled fixtures. |
+| M9 Forecasting `FCST-01` through `FCST-05` | Historical trends, model training, forecast generation, evaluation and uncertainty. Needs time-series views, training/evaluation metadata and uncertainty states. Reuse M4 conventions where applicable and keep results synthetic. |
+| M10 Scenario Analysis `SCEN-01` through `SCEN-05` | What-if, stress and asset change scenarios, exposure comparison and scenario results. Needs holdings and risk views from M2/M8 and documented scenario inputs. Keep assumptions visible. |
+| M11 Event Memory Monitoring `MEM-01` through `MEM-05` | Future event saving, company and topic monitoring, timelines and emerging themes. Use M6 event/entity IDs and timelines and reuse M7 relevance references where the feature calls for them. |
+| M12 Intelligent Alerts Assistant `ALERT-01` through `ALERT-05` | Personalized alerts, prioritization, evidence-based explanations, natural-language assistant and alert history. Reuse monitoring, relevance and attributed analytical outputs. Frontend fixtures must show the provenance and limits of the response. |
+| University UI evidence | Once the module previews are accepted, compile desktop/mobile captures and a feature-to-screenshot index against all 60 approved feature IDs. Use sanitized displays and clearly mark synthetic evidence. Preserve historical captures as dated evidence. |
+
+## F. Non-negotiable rules
+
+- Scope comes from the approved Proposal, PRD and TRD. The checked-in module
+  index is a navigation aid. The Proposal PDF is local-only. Keep phase
+  boundaries and exclude unsupported features.
+- Preserve working M1 through M3 and subscription behavior. Reuse typed frontend
+  adapters and M4 through M6 evidence. Keep assessments and fixtures explicitly
+  synthetic. Serve new unfinished module previews only in development.
+- Frontend phases do not implement unfinished backend services, live ingestion,
+  inference, or schema migrations. Preserve exact server-side financial
+  calculations, ownership/authorization, OAuth, CSRF, provenance and existing
+  validations. Keep private configuration and user-identifying data out of Git,
+  test output and screenshots.
+- Use the isolated frontend checkout. Follow [AGENTS.md](../AGENTS.md), review
+  the scoped diff and run relevant validation. Verify CI against the current
+  commit and record known limits. Keep draft PR #4 and handoff current.
+- Preserve the other checkout. Never push directly to `main`, force-push a
+  shared branch, or bypass a protection. The active
+  [main ruleset](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/rules/24410479) requires a pull request, one approving
+  review and resolved threads. It blocks deletion and non-fast-forward
+  updates. Its named status check list was empty. The legacy protection API
+  returned 403 to the integration. Reverify active rules and release status
+  before obtaining separate owner approval to merge or deploy.
