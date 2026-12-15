@@ -1,7 +1,7 @@
 # IIPA frontend handoff
 
 Verified 2026-12-15. Start with the [compact session guide](CODEX_START_HERE.md)
-and [project context](../PROJECT_CONTEXT.md). This document records the M7
+and [project context](../PROJECT_CONTEXT.md). This document records the M8
 application checkpoint and the boundaries for future frontend work.
 
 ## A. Current development state
@@ -10,7 +10,7 @@ application checkpoint and the boundaries for future frontend work.
 | --- | --- |
 | Repository | [Intelligent Investment Portfolio Advisor FYP](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP) |
 | Active branch | `feature/frontend-foundation`, in the isolated `.tmp/frontend-foundation` worktree |
-| Latest application commit | [`1f6c9fbd5d7f580aff486d0dd23015d3f262a01d`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/1f6c9fbd5d7f580aff486d0dd23015d3f262a01d), M7 Impact Relevance frontend |
+| Latest application commit | [`c5c1c208cffa21597da3c156b499596187d42106`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/c5c1c208cffa21597da3c156b499596187d42106), M8 Portfolio Risk Analysis frontend |
 | Frontend base | `48dcfa39855d70cc3a8172a2efc015a25939ba6c` on `docs/p1-final-preflight` |
 | Pull request | [#4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4), open draft from `feature/frontend-foundation` into `docs/p1-final-preflight`. Unmerged. Verify the current head after this documentation update. |
 | Working tree | Frontend worktree clean and matched the remote at the start of the handoff. |
@@ -18,10 +18,11 @@ application checkpoint and the boundaries for future frontend work.
 | Release | No merge or deployment performed by the frontend workstream. The active production revision and runtime were outside this verification. See the [EC2 runbook](../deploy/ec2/README.md) for recorded deployment procedures. |
 
 Completed in order: Phase 1 shared foundation (`cd32bc1`), Phase 2 M5 Financial
-News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), and Phase 4 M6 Event
-Detection (`d9034e0`), and Phase 5 M7 Impact Relevance. M1 through M3 and the
+News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), Phase 4 M6 Event
+Detection (`d9034e0`), Phase 5 M7 Impact Relevance (`1f6c9fb`) and Phase 6 M8
+Portfolio Risk Analysis. M1 through M3 and the
 separate Subscription Plans enhancement were working before the frontend phases.
-M8 through M12 currently have directory
+M9 through M12 currently have directory
 entries and approved feature labels.
 
 ## B. Frontend architecture
@@ -33,7 +34,7 @@ entries and approved feature labels.
 | [pages/](../apps/web/src/pages) | Working dashboard, authentication, portfolios, watchlists, markets, settings and subscription screens. |
 | [styles.css](../apps/web/src/styles.css), [ui.tsx](../apps/web/src/ui.tsx), [charts.tsx](../apps/web/src/charts.tsx) | Existing IIPA visual tokens and responsive workspace styling, base UI primitives and Chart.js visualizations. |
 | [foundation/](../apps/web/src/foundation) | Grouped module directory, shared layout, selectors, financial metrics, data tables, filters, charts, status/confidence, evidence, resource states and synthetic-data badge. The feature index lists all 60 approved features. |
-| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance) | Module screens, typed models, deterministic fixture adapters and contract tests. |
+| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance), [risk/](../apps/web/src/risk) | Module screens, typed models, deterministic fixture adapters and contract tests. |
 | [test configuration](../playwright.config.ts), [browser specs](../tests/e2e), [UI evidence](ui-evidence) | Disposable database guards, scoped browser coverage, and desktop/mobile screenshots. |
 
 Use the existing forest-colored workspace, neutral panels, native labeled
@@ -42,10 +43,10 @@ protected `/modules` directory. Use the same route structure for preview
 navigation and deep links. The directory remains in production with unfinished
 modules marked as planned. In Vite development it links to the foundation
 preview (`/modules/preview`), M5 (`/news`), M4 (`/intelligence`), M6
-(`/events`), and M7 (`/relevance`). The session guard redirects anonymous visitors to sign-in.
+(`/events`), M7 (`/relevance`) and M8 (`/risk`). The session guard redirects anonymous visitors to sign-in.
 M5 `/news/operations` and M4 `/intelligence/runs` and
 `/intelligence/evaluation` restrict access to `ADMIN`. M6 overview, feed and
-detail and all six M7 views are read-only for signed-in investors and
+detail and the M7 and M8 views are read-only for signed-in investors and
 administrators. These preview
 guards do not establish authorization for future server endpoints.
 
@@ -54,7 +55,7 @@ directory link. Keep fixture imports local to development entry points or other
 development-only adapters. Inject the adapter into screens and reuse the
 foundation's loading, error and empty patterns. Preview data comes from
 deterministic local fixtures and requests no unfinished API endpoints. The
-production bundle check at M7 verified core routes and excluded preview links,
+production bundle check at M8 verified core routes and excluded preview links,
 module-specific styles, and fixture markers.
 
 ### Evidence and identifiers
@@ -79,6 +80,12 @@ module-specific styles, and fixture markers.
   and event. General event significance remains a separate M6 assessment.
   Use the holding snapshot type for M8 considerations and the score identity,
   version and evidence fields for future M12 consumers.
+- **M8 adds a scoped risk baseline.** The [risk model](../apps/web/src/risk/model.ts)
+  records quote and valuation timestamps, priced positions, sector exposure,
+  observation coverage and indicator definitions. It can inform M10 scenario
+  comparison. The M8 fixture uses the M7 holdings and event IDs, the M3-style
+  OGDC example is a separate history reference, and the M2 Portfolios link
+  opens the real portfolios directory through its existing API.
 
 ## C. Completed module coverage and checks
 
@@ -92,6 +99,37 @@ module-specific styles, and fixture markers.
 | M5 Financial News | Filtered news feed, canonical article detail, related PSX assets, duplicate grouping and admin operations with simulated collection runs. [M5 screenshots](ui-evidence/m5-news) |
 | M6 Event Detection | Overview, filtered feed and detail covering all five EVENT features. Exact M4/M5 links, PKT date filtering, detected and uncertain entities, five-factor simulated significance and reciprocal timeline navigation. [M6 screenshot coverage matrix](ui-evidence/m6-events/README.md) |
 | M7 Impact Relevance | Overview and all five REL features. Inspect direct and indirect PSX links, session-scoped portfolio holdings and scores, sector directions, earlier events and score factors. [M7 screenshot coverage matrix](ui-evidence/m7-relevance/README.md) |
+| M8 Portfolio Risk Analysis | Overview and all five RISK features. Inspect allocation, concentration, preset volatility, exposure comparisons and documented indicators. [M8 screenshot coverage matrix](ui-evidence/m8-risk/README.md) |
+
+### M8 validation
+
+The M8 scope was checked against Proposal p. 12, PRD section 6.8 and the TRD
+module matrix. Independent source and security review passed after clarifying
+price coverage, OGDC evidence attribution and volatility window semantics.
+Volatility displays a selected range of a preset daily series. Allocation and
+concentration identify priced-portion shares and omit unsupported total
+portfolio metrics.
+
+| Command or check | Outcome |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Passed on Node 24.23.0. The production bundle excludes M8 routes, links, styles and fixtures. The existing M2 allocation chart and core routes remain present. |
+| `npm.cmd run test` | Passed 58 web and 33 API unit tests, including five M8 tests for data provenance, scoping, partial pricing and resource states. |
+| `npm.cmd run test:db` | Passed all 56 PostgreSQL tests on a fresh disposable PostgreSQL 16 cluster, including cross-account authorization and fresh/repeat migration checks. |
+| Focused Playwright command below | Passed all 30 tests including eight M8 tests and 22 M4?M7/foundation checks. The M8 preview made zero unexpected requests. Its M2 link used the existing portfolios read when followed. [Eleven desktop and mobile screenshots](ui-evidence/m8-risk/README.md) |
+| `npm.cmd audit --audit-level=moderate --json` | Failed with the same 13 advisories as M7, including 12 high and one critical, in the existing dependency tree. |
+
+```powershell
+$env:IIPA_M8_SCREENSHOTS = '1'
+npm.cmd run test:e2e -- --config .tmp/m8.playwright.config.ts tests/e2e/risk.spec.ts tests/e2e/relevance.spec.ts tests/e2e/events.spec.ts tests/e2e/intelligence.spec.ts tests/e2e/news.spec.ts tests/e2e/foundation.spec.ts --global-timeout=180000
+```
+
+The ignored local Playwright config uses alternate Vite/API ports. Omit
+`--config` when the default ports are free. The browser and database suites
+used separate disposable loopback databases. Local browser validation was
+focused. See [PR #4 checks](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4/checks)
+for the hosted full run and inherited failures. Revert the M8 application
+commit to remove the preview and shared chart presentation changes. Database
+changes, risk computation services and deployment are outside this phase.
 
 ### M7 validation
 
@@ -188,6 +226,11 @@ portfolio page rendered. Shared sidebar behavior and the legacy specs are
 outside this phase. See [PR #4 checks](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4/checks)
 for the current PR revision.
 
+The [verified M7 app run](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49457631345)
+at `538a4b9` passed 56 database checks and all seven M7 tests. The complete
+browser run reported 22 passes, three inherited timeouts and one real-provider
+skip in fixture mode. The audit and analytics failures reproduced at that head.
+
 ### Integration and operational limits
 
 - The frontend branch retains the working US/USD P1 Mid backend. Its market
@@ -212,7 +255,6 @@ and [TRD](../IFMS_TRD_v1.0.docx) plus the relevant adapters and browser specs.
 
 | Phase | Approved features and frontend dependency |
 | --- | --- |
-| M8 Portfolio Risk `RISK-01` through `RISK-05` | Allocation, concentration, volatility, exposure and risk indicators. Needs M2 portfolio/holding shapes and coherent price history and asset/sector context from M3 or labeled fixtures. |
 | M9 Forecasting `FCST-01` through `FCST-05` | Historical trends, model training, forecast generation, evaluation and uncertainty. Needs time-series views, training/evaluation metadata and uncertainty states. Reuse M4 conventions where applicable and keep results synthetic. |
 | M10 Scenario Analysis `SCEN-01` through `SCEN-05` | What-if, stress and asset change scenarios, exposure comparison and scenario results. Needs holdings and risk views from M2/M8 and documented scenario inputs. Keep assumptions visible. |
 | M11 Event Memory Monitoring `MEM-01` through `MEM-05` | Future event saving, company and topic monitoring, timelines and emerging themes. Use M6 event/entity IDs and timelines and reuse M7 relevance references where the feature calls for them. |

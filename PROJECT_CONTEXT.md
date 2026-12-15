@@ -1,9 +1,9 @@
 # IIPA project context
 
 Snapshot verified 2026-12-15. The latest application checkpoint is
-`1f6c9fbd5d7f580aff486d0dd23015d3f262a01d` on `feature/frontend-foundation`.
-Phase 5 completed the M7 Impact Relevance development preview. Begin M8
-Portfolio Risk Analysis when assigned. Read [AGENTS.md](AGENTS.md) and
+`c5c1c208cffa21597da3c156b499596187d42106` on `feature/frontend-foundation`.
+Phase 6 completed the M8 Portfolio Risk Analysis development preview. Begin M9
+Forecasting Engine when assigned. Read [AGENTS.md](AGENTS.md) and
 [Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
 and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
 [session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
@@ -29,7 +29,7 @@ Proposal PDF is local-only and was cross-checked during P1 Final preflight.
 | P1 Final | M5 Financial News Processing | Development preview for sources, collection, categorization, duplicates and metadata. |
 | P1 Final | M6 Event Detection Engine | Development preview for identification, classification, entities, significance and related events. |
 | P2 Mid | M7 Impact Relevance Engine | Development preview covering asset mappings, owned sample portfolios, sector hypotheses, historical comparisons and versioned scores. [REL-01 through REL-05 screenshots](docs/ui-evidence/m7-relevance/README.md) |
-| P2 Mid | M8 Portfolio Risk Analysis | Planned. Uses holdings, prices and exposure inputs. |
+| P2 Mid | M8 Portfolio Risk Analysis | Development preview covering allocation, concentration, simulated volatility, portfolio exposures and risk indicators. [RISK-01 through RISK-05 screenshots](docs/ui-evidence/m8-risk/README.md) |
 | P2 Mid | M9 Forecasting Engine | Planned. Uses time series, evaluation history and uncertainty. |
 | P2 Final | M10 Scenario Analysis | Planned. Uses holdings, risk and scenario inputs. |
 | P2 Final | M11 Event Memory Monitoring | Planned. Uses normalized events, timelines and monitorable entities/topics. |
@@ -55,7 +55,7 @@ custody and guaranteed investment advice are outside scope.
   readiness endpoints. Analytical pipelines, live news ingestion, and M4 through M12
   backend features are pending.
 - The protected module directory is available in production. Synthetic previews
-  for the foundation and M4 through M7 use Vite `import.meta.env.DEV` lazy imports,
+  for the foundation and M4 through M8 use Vite `import.meta.env.DEV` lazy imports,
   module-specific typed adapters and explicit preview labels. M4 reads M5's
   canonical article evidence. M6 adds typed event, entity, asset, relation and
   evidence references with optional M4 signals. M4 training/evaluation and M5
@@ -64,6 +64,10 @@ custody and guaranteed investment advice are outside scope.
   event, asset, entity and evidence IDs. The preview joins account-scoped PKR
   sample holdings to supported links and uses preset synthetic scores.
   The holding snapshot and attributable score types can inform M8 and M12.
+- [M8 risk contracts](apps/web/src/risk/model.ts) preserve the M2 holding shape
+  and M7 sample owner, portfolio, asset, sector and event IDs. The risk baseline
+  records priced-portion weights, valuation time, quote coverage and synthetic
+  indicators for future M10 scenario views. M8 uses preset volatility values.
 
 ## Pakistan-first direction
 
@@ -99,10 +103,10 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 
 ## Validation and limitations
 
-See the [M7 verification record](docs/FRONTEND_HANDOFF.md#m7-validation) for
+See the [M8 verification record](docs/FRONTEND_HANDOFF.md#m8-validation) for
 commands, local outcomes and CI links. Focused checks exercise all six preview
-views, ownership boundaries, M4/M5/M6 evidence, state handling and desktop
-and mobile interactions. Production bundles exclude the M7 preview.
+views, ownership boundaries, M2/M3/M7 navigation, missing pricing and history,
+and desktop and mobile interactions. Production bundles exclude the M8 preview.
 
 Branding, P1 lifecycle and subscription browser timeouts were already present
 at the M6 handoff, as were analytics collection failing on an OpenTelemetry

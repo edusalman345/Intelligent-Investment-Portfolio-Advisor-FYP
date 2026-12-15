@@ -7,12 +7,12 @@
    and `git log -5 --oneline`. Check [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4) for its head,
    base, and CI. Compare the recorded application checkpoint with current HEAD
    and inspect uncommitted changes separately.
-3. The latest recorded preview is M7 Impact Relevance. Review the
-   [M7 screenshot coverage matrix](ui-evidence/m7-relevance/README.md), then
+3. The latest recorded preview is M8 Portfolio Risk Analysis. Review the
+   [M8 screenshot coverage matrix](ui-evidence/m8-risk/README.md), then
    confirm the checkpoint in Git. Read only the approved PRD/TRD sections
    and source files relevant to the new task.
 4. Continue from the existing implementation. Follow the security, worktree,
    review, and Git rules. Avoid broad rescans, repeated analysis, and unrelated
    changes.
-5. Begin M8 Portfolio Risk Analysis when assigned. Keep the separate
+5. Begin M9 Forecasting Engine when assigned. Keep the separate
    PSX/PKR checkout intact. Merging and deploying require explicit approval.
