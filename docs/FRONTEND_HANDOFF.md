@@ -115,7 +115,7 @@ portfolio metrics.
 | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Passed on Node 24.23.0. The production bundle excludes M8 routes, links, styles and fixtures. The existing M2 allocation chart and core routes remain present. |
 | `npm.cmd run test` | Passed 58 web and 33 API unit tests, including five M8 tests for data provenance, scoping, partial pricing and resource states. |
 | `npm.cmd run test:db` | Passed all 56 PostgreSQL tests on a fresh disposable PostgreSQL 16 cluster, including cross-account authorization and fresh/repeat migration checks. |
-| Focused Playwright command below | Passed all 30 tests including eight M8 tests and 22 M4?M7/foundation checks. The M8 preview made zero unexpected requests. Its M2 link used the existing portfolios read when followed. [Eleven desktop and mobile screenshots](ui-evidence/m8-risk/README.md) |
+| Focused Playwright command below | Passed all 30 tests including eight M8 tests and 22 checks across M4 through M7 and the foundation. The M8 preview made zero unexpected requests. Its M2 link used the existing portfolios read when followed. [Eleven desktop and mobile screenshots](ui-evidence/m8-risk/README.md) |
 | `npm.cmd audit --audit-level=moderate --json` | Failed with the same 13 advisories as M7, including 12 high and one critical, in the existing dependency tree. |
 
 ```powershell
