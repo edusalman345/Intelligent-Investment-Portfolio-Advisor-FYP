@@ -29,6 +29,7 @@ export function ModuleDirectory() {
             {import.meta.env.DEV && module.id === 7 && <TextLink to="/relevance">Open Impact Relevance preview</TextLink>}
             {import.meta.env.DEV && module.id === 8 && <TextLink to="/risk">Open Portfolio Risk preview</TextLink>}
             {import.meta.env.DEV && module.id === 9 && <TextLink to="/forecasts">Open Forecasting preview</TextLink>}
+            {import.meta.env.DEV && module.id === 10 && <TextLink to="/scenarios">Open Scenario Lab preview</TextLink>}
           </li>)}
         </ul>
       </div>
