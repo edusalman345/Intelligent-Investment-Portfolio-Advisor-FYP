@@ -1,14 +1,14 @@
 import { comparableEvaluations } from './model';
 import { useCallback, useState } from 'react';
 import {
-  DataTable, FilterBar, PageLayout, PreviewIndicator, ResourceState, StatusIndicator,
+  DataTable, FilterBar, PageLayout, PreviewIndicator, ResourceState,
 } from '../foundation/Primitives';
 import { useResource } from '../hooks';
-import { Badge, Field, Panel } from '../ui';
+import { Field, Panel } from '../ui';
+import { ModelRunParameters, ModelRunStatus, ModelRunTime } from '../foundation/ModelRunDetails';
 import type { IntelligenceAdapter, IntelligenceModels } from './model';
 import './model-screens.css';
 
-type TrainingRun = IntelligenceModels['runs'][number];
 type EvaluationRecord = IntelligenceModels['evaluations'][number];
 
 interface ModelScreenProps {
@@ -22,22 +22,10 @@ const featureLabels = {
   trend: 'Activity trends',
 } as const;
 
-const pakistanTime = new Intl.DateTimeFormat('en-PK', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi',
-});
 const pakistanDate = new Intl.DateTimeFormat('en-PK', {
   dateStyle: 'medium', timeZone: 'Asia/Karachi',
 });
 const number = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 3 });
-
-function RunTime({ value }: { value: string | null }) {
-  if (!value || !Number.isFinite(Date.parse(value))) return <>Not recorded</>;
-  return <time dateTime={value}>{pakistanTime.format(new Date(value))} PKT</time>;
-}
-
-function RunStatus({ status }: { status: TrainingRun['status'] }) {
-  return status === 'queued' ? <Badge>Queued</Badge> : <StatusIndicator status={status}/>;
-}
 
 function EvaluationPeriod({ record }: { record: EvaluationRecord }) {
   const { from, to } = record.period;
@@ -70,8 +58,8 @@ export function RunHistory({ adapter, preview }: ModelScreenProps) {
           { header: 'Feature', cell: item => featureLabels[item.feature] },
           { header: 'Model version', cell: item => item.modelVersion },
           { header: 'Dataset', cell: item => <>{item.dataset} · {item.datasetVersion}</> },
-          { header: 'Started', cell: item => <RunTime value={item.startedAt}/> },
-          { header: 'State', cell: item => <RunStatus status={item.status}/> },
+          { header: 'Started', cell: item => <ModelRunTime value={item.startedAt}/> },
+          { header: 'State', cell: item => <ModelRunStatus status={item.status}/> },
         ]}/>
       </Panel>
       <FilterBar label="Inspect a run">
@@ -84,22 +72,17 @@ export function RunHistory({ adapter, preview }: ModelScreenProps) {
         </Field>
       </FilterBar>
       <Panel title="Run details" subtitle={`${run.id} · ${featureLabels[run.feature]}`}
-        action={<RunStatus status={run.status}/>}>
+        action={<ModelRunStatus status={run.status}/>}>
         <div className="ml-model-content">
           <dl className="ml-model-facts">
             <div><dt>Model version</dt><dd>{run.modelVersion}</dd></div>
             <div><dt>Dataset</dt><dd>{run.dataset} · {run.datasetVersion}</dd></div>
-            <div><dt>Started</dt><dd><RunTime value={run.startedAt}/></dd></div>
-            <div><dt>Finished</dt><dd><RunTime value={run.finishedAt}/></dd></div>
+            <div><dt>Started</dt><dd><ModelRunTime value={run.startedAt}/></dd></div>
+            <div><dt>Finished</dt><dd><ModelRunTime value={run.finishedAt}/></dd></div>
             <div><dt>Artifact digest</dt><dd>{run.artifactDigest ? <code>{run.artifactDigest}</code> : 'Not recorded'}</dd></div>
           </dl>
           {run.note && <p className="muted">{run.note}</p>}
-          <h3>Run parameters</h3>
-          {run.parameters.length ? <dl className="ml-model-facts">
-            {run.parameters.map(parameter => <div key={parameter.name}>
-              <dt>{parameter.name}</dt><dd>{parameter.value}</dd>
-            </div>)}
-          </dl> : <p className="muted">No parameters were recorded for this run.</p>}
+          <ModelRunParameters parameters={run.parameters} className="ml-model-facts"/>
         </div>
       </Panel>
     </>)}
