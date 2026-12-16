@@ -1,7 +1,7 @@
 # IIPA frontend handoff
 
-Verified 2026-12-16. Start with the [compact session guide](CODEX_START_HERE.md)
-and [project context](../PROJECT_CONTEXT.md). This document records the M10
+Verified 2026-12-17. Start with the [compact session guide](CODEX_START_HERE.md)
+and [project context](../PROJECT_CONTEXT.md). This document records the M11
 application checkpoint and the boundaries for future frontend work.
 
 ## A. Current development state
@@ -10,20 +10,19 @@ application checkpoint and the boundaries for future frontend work.
 | --- | --- |
 | Repository | [Intelligent Investment Portfolio Advisor FYP](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP) |
 | Active branch | `feature/frontend-foundation`, in the isolated `.tmp/frontend-foundation` worktree |
-| Latest application commit | [`6ae98d5af5172956f904b80a7bd1eab27e88fa4e`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/6ae98d5af5172956f904b80a7bd1eab27e88fa4e), M10 Scenario Analysis frontend |
+| Latest application commit | [`8ccb13f3e6d9754e130d09708b8210dbc898f513`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/8ccb13f3e6d9754e130d09708b8210dbc898f513), M11 Event Memory Monitoring frontend |
 | Frontend base | `48dcfa39855d70cc3a8172a2efc015a25939ba6c` on `docs/p1-final-preflight` |
 | Pull request | [#4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4), open draft from `feature/frontend-foundation` into `docs/p1-final-preflight`. Unmerged. Verify the current head after this documentation update. |
-| Working tree | Frontend worktree clean and matched the remote at the start of the handoff. |
+| Working tree | Frontend worktree was clean and matched draft PR #4 at the M10 checkpoint (`41feeb4`) before starting M11. |
 | Other checkout | Primary worktree on `feature/p1-pakistan-market-foundation` at `48dcfa3`, with uncommitted PSX/PKR UI, contracts, portfolio and market API work, dependency changes and tests. It also contains an untracked proposed migration 003, a local Proposal PDF and editor files. Preserve them in place. |
 | Release | No merge or deployment performed by the frontend workstream. The active production revision and runtime were outside this verification. See the [EC2 runbook](../deploy/ec2/README.md) for recorded deployment procedures. |
 
 Completed in order: Phase 1 shared foundation (`cd32bc1`), Phase 2 M5 Financial
 News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), Phase 4 M6 Event
 Detection (`d9034e0`), Phase 5 M7 Impact Relevance (`1f6c9fb`), Phase 6 M8
-Portfolio Risk Analysis (`c5c1c20`) Phase 7 M9 Forecasting Engine (`2b7b4d1`) and Phase 8 M10 Scenario Analysis. M1 through M3 and the
+Portfolio Risk Analysis (`c5c1c20`) Phase 7 M9 Forecasting Engine (`2b7b4d1`), Phase 8 M10 Scenario Analysis and Phase 9 M11 Event Memory Monitoring. M1 through M3 and the
 separate Subscription Plans enhancement were working before the frontend phases.
-M11 through M12 currently have directory
-entries and approved feature labels.
+M12 has directory entries and approved feature labels.
 
 ## B. Frontend architecture
 
@@ -34,7 +33,7 @@ entries and approved feature labels.
 | [pages/](../apps/web/src/pages) | Working dashboard, authentication, portfolios, watchlists, markets, settings and subscription screens. |
 | [styles.css](../apps/web/src/styles.css), [ui.tsx](../apps/web/src/ui.tsx), [charts.tsx](../apps/web/src/charts.tsx) | Existing IIPA visual tokens and responsive workspace styling, base UI primitives and Chart.js visualizations. |
 | [foundation/](../apps/web/src/foundation) | Grouped module directory, shared layout, selectors, financial metrics, data tables, filters, charts, status/confidence, evidence, resource states and synthetic-data badge. The feature index lists all 60 approved features. |
-| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance), [risk/](../apps/web/src/risk), [forecasts/](../apps/web/src/forecasts), [scenarios/](../apps/web/src/scenarios) | Module screens, typed models, deterministic fixture adapters and contract tests. |
+| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance), [risk/](../apps/web/src/risk), [forecasts/](../apps/web/src/forecasts), [scenarios/](../apps/web/src/scenarios), [memory/](../apps/web/src/memory) | Module screens, typed models, deterministic fixture adapters and contract tests. |
 | [test configuration](../playwright.config.ts), [browser specs](../tests/e2e), [UI evidence](ui-evidence) | Disposable database guards, scoped browser coverage, and desktop/mobile screenshots. |
 
 Use the existing forest-colored workspace, neutral panels, native labeled
@@ -43,7 +42,7 @@ protected `/modules` directory. Use the same route structure for preview
 navigation and deep links. The directory remains in production with unfinished
 modules marked as planned. In Vite development it links to the foundation
 preview (`/modules/preview`), M5 (`/news`), M4 (`/intelligence`), M6
-(`/events`), M7 (`/relevance`), M8 (`/risk`) M9 (`/forecasts`) and M10 (`/scenarios`). The session guard redirects anonymous visitors to sign-in.
+(`/events`), M7 (`/relevance`), M8 (`/risk`), M9 (`/forecasts`), M10 (`/scenarios`) and M11 (`/monitoring`). The session guard redirects anonymous visitors to sign-in.
 M5 `/news/operations` and M4 `/intelligence/runs` and
 `/intelligence/evaluation` restrict access to `ADMIN`, as does M9 `/forecasts/training`. M6 overview, feed and
 detail and the M7 and M8 views are read-only for signed-in investors and
@@ -55,7 +54,7 @@ directory link. Keep fixture imports local to development entry points or other
 development-only adapters. Inject the adapter into screens and reuse the
 foundation's loading, error and empty patterns. Preview data comes from
 deterministic local fixtures and requests no unfinished API endpoints. The
-production bundle check at M10 verified core routes and excluded preview links,
+production bundle check at M11 verified core routes and excluded preview links,
 module-specific styles, and fixture markers.
 
 ### Evidence and identifiers
@@ -109,6 +108,49 @@ module-specific styles, and fixture markers.
 | M9 Forecasting Engine | Overview and all five FCST features. Inspect synthetic closes, administrator training records, forecast generation, matched evaluation and interval reporting. [M9 screenshot coverage matrix](ui-evidence/m9-forecasting/README.md) |
 
 | M10 Scenario Analysis | Overview and all five SCEN features. [M10 screenshot coverage matrix](ui-evidence/m10-scenarios/README.md) |
+| M11 Event Memory Monitoring | Saved events, company and topic monitoring, chronological evidence and emerging themes. [M11 screenshot coverage matrix](ui-evidence/m11-memory/README.md) |
+
+### M11 validation
+
+Scope was checked against the Proposal Table 1 and p. 13, PRD §6.11 and TRD
+module matrix and §10. Independent source and security review passed after
+adding inline provenance, consistent validation and event status labels.
+
+- MEM-01 saves/removes a dated or undated event with notes, status, preference
+  and an optional eligible M6 reference.
+- MEM-02 follows and unfollows catalog companies independently of watchlists.
+- MEM-03 accepts user-defined keywords or phrases, reports match reasons and
+  handles duplicates and empty results.
+- MEM-04 filters the saved-item timeline and preserves chronology, uncertainty,
+  canonical evidence, source timestamps and exact M6/M7 references.
+- MEM-05 shows sample theme groups with contributing events, evidence counts,
+  observation windows, matched interests and limited-evidence states.
+
+| Command or check | Outcome |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Passed on Node 24.22.1. Core routes are present in production assets. The M11 preview route, styles, link and fixtures are excluded. |
+| `npm.cmd test` | Passed 70 web and 33 API unit tests, including five M11 model tests. |
+| `npm.cmd run test:db` | Passed all 56 integration tests on disposable PostgreSQL 16. |
+| Focused Playwright | Passed six M11 and 45 existing foundation/M4–M10 checks in Chrome using a separate disposable browser database. M11 made zero unexpected API requests. [Desktop and mobile captures](ui-evidence/m11-memory/README.md) |
+| `npm.cmd audit --audit-level=moderate --json` | Failed with 15 entries (one moderate, 12 high and two critical) on the inherited dependency tree. |
+| Hosted checks | M10 policy passed and application CI failed before M11 began. Check [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4/checks) for the latest head. |
+
+```powershell
+$env:IIPA_M11_SCREENSHOTS = '1'
+npm.cmd run test:e2e -- --config .tmp/m9.playwright.config.ts tests/e2e/memory.spec.ts --global-timeout=180000
+Remove-Item Env:IIPA_M11_SCREENSHOTS
+npm.cmd run test:e2e -- --config .tmp/m9.playwright.config.ts tests/e2e/scenarios.spec.ts tests/e2e/forecasts.spec.ts tests/e2e/risk.spec.ts tests/e2e/relevance.spec.ts tests/e2e/events.spec.ts tests/e2e/intelligence.spec.ts tests/e2e/news.spec.ts tests/e2e/foundation.spec.ts --global-timeout=240000
+```
+
+The ignored Playwright override isolates ports and databases. Omit it when the
+standard ports are available and the repository test configuration is set up.
+Monitor changes reset when the user leaves the preview or reloads. Manually
+named future events without an M6 reference have an empty sample timeline.
+Theme memberships and evidence are synthetic, with rules for matching interests
+and counting canonical references. Scheduled jobs, date-change detection, live
+ingestion and persistence are future integration work. Revert the M11 application
+commit to remove the preview. No migrations, configuration or deployment changes
+are needed.
 
 ### M10 validation
 
@@ -330,7 +372,6 @@ and [TRD](../IFMS_TRD_v1.0.docx) plus the relevant adapters and browser specs.
 
 | Phase | Approved features and frontend dependency |
 | --- | --- |
-| M11 Event Memory Monitoring `MEM-01` through `MEM-05` | Future event saving, company and topic monitoring, timelines and emerging themes. Use M6 event/entity IDs and timelines and reuse M7 relevance references where the feature calls for them. |
 | M12 Intelligent Alerts Assistant `ALERT-01` through `ALERT-05` | Personalized alerts, prioritization, evidence-based explanations, natural-language assistant and alert history. Reuse monitoring, relevance and attributed analytical outputs. Frontend fixtures must show the provenance and limits of the response. |
 | University UI evidence | Once the module previews are accepted, compile desktop/mobile captures and a feature-to-screenshot index against all 60 approved feature IDs. Use sanitized displays and clearly mark synthetic evidence. Preserve historical captures as dated evidence. |
 
