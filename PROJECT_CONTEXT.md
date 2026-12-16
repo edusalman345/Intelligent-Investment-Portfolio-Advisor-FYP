@@ -1,9 +1,9 @@
 # IIPA project context
 
 Snapshot verified 2026-12-16. The latest application checkpoint is
-`2b7b4d125d56d8655132e64c09b41b6660e7374b` on `feature/frontend-foundation`.
-Phase 7 completed the M9 Forecasting Engine development preview. Begin M10
-Scenario Analysis when assigned. Read [AGENTS.md](AGENTS.md) and
+`6ae98d5af5172956f904b80a7bd1eab27e88fa4e` on `feature/frontend-foundation`.
+Phase 8 completed the M10 Scenario Analysis development preview. Begin M11
+Event Memory Monitoring when assigned. Read [AGENTS.md](AGENTS.md) and
 [Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
 and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
 [session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
@@ -31,7 +31,7 @@ Proposal PDF is local-only and was cross-checked during P1 Final preflight.
 | P2 Mid | M7 Impact Relevance Engine | Development preview covering asset mappings, owned sample portfolios, sector hypotheses, historical comparisons and versioned scores. [REL-01 through REL-05 screenshots](docs/ui-evidence/m7-relevance/README.md) |
 | P2 Mid | M8 Portfolio Risk Analysis | Development preview covering allocation, concentration, simulated volatility, portfolio exposures and risk indicators. [RISK-01 through RISK-05 screenshots](docs/ui-evidence/m8-risk/README.md) |
 | P2 Mid | M9 Forecasting Engine | Development preview covering historical trends, administrator training records, simulated generation, holdout evaluation and uncertainty. [FCST-01 through FCST-05 screenshots](docs/ui-evidence/m9-forecasting/README.md) |
-| P2 Final | M10 Scenario Analysis | Planned. Uses holdings, risk and scenario inputs. |
+| P2 Final | M10 Scenario Analysis | Development preview for all five scenario features. [SCEN-01 through SCEN-05 screenshots](docs/ui-evidence/m10-scenarios/README.md) |
 | P2 Final | M11 Event Memory Monitoring | Planned. Uses normalized events, timelines and monitorable entities/topics. |
 | P2 Final | M12 Intelligent Alerts Assistant | Planned. Uses monitoring, relevance and attributable analytics. |
 
@@ -55,7 +55,7 @@ custody and guaranteed investment advice are outside scope.
   readiness endpoints. Analytical pipelines, live news ingestion, and M4 through M12
   backend features are pending.
 - The protected module directory is available in production. Synthetic previews
-  for the foundation and M4 through M9 use Vite `import.meta.env.DEV` lazy imports,
+  for the foundation and M4 through M10 use Vite `import.meta.env.DEV` lazy imports,
   module-specific typed adapters and explicit preview labels. M4 reads M5's
   canonical article evidence. M6 adds typed event, entity, asset, relation and
   evidence references with optional M4 signals. M4 training/evaluation and M5
@@ -72,6 +72,8 @@ custody and guaranteed investment advice are outside scope.
   IDs, PKR units, model versions, input cutoffs, target sessions, issuance
   timestamps and uncertainty bounds for M10 scenario inputs. The training
   history uses the existing administrator role.
+
+- [M10 scenario contracts](apps/web/src/scenarios/model.ts) retain the owner-scoped M8 baseline, assumptions, coverage and hypothetical results. M12 can reuse these records as attributable inputs.
 
 ## Pakistan-first direction
 
@@ -107,10 +109,10 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 
 ## Validation and limitations
 
-See the [M9 verification record](docs/FRONTEND_HANDOFF.md#m9-validation) for
+See the [M10 verification record](docs/FRONTEND_HANDOFF.md#m10-validation) for
 commands, local outcomes and CI links. Focused checks exercise all six preview
-views, administrator access, M3 market navigation, the forecast cutoff, compatible
-evaluations and responsive layout. Production bundles exclude the M9 preview.
+views, owner scope, validated assumptions, scenario outcomes, M2/M7/M8 links
+and responsive layout. Production bundles exclude the M10 preview.
 
 Branding, P1 lifecycle and subscription browser timeouts were already present
 at the M6 handoff, as were analytics collection failing on an OpenTelemetry
