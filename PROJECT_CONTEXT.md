@@ -1,248 +1,141 @@
 # IIPA project context
 
-Snapshot 2026-12-09. Code base `7ea65eaa5d261a7d534fd3054405a8cd72f75de9`.
-Active milestone is **P1 Final Phase 0, Pakistan-first revision**. It covers
-M4–M6, PSX/PKR compatibility for M2/M3, and the intraday chart enhancement.
-Supervisor confirmation is pending where applicable. [Implementation plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) ·
-[Scope decision](docs/PAKISTAN_MARKET_SCOPE.md) · [Source registry](docs/DATA_SOURCE_REGISTRY.md).
-Read [AGENTS.md](AGENTS.md) first, then compare this base with the current branch
-and working tree. This is a handoff, not a replacement for requirements or test evidence.
+Snapshot verified 2026-12-17. The latest application checkpoint is
+`1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.
+Phase 10 completed the M12 Intelligent Alerts Assistant development preview.
+University UI/UX Documentation and Final Frontend QA is complete. Shared
+readable typography and responsive fixes are committed at the checkpoint above.
+The [university submission](docs/university-ui-submission/README.md) includes
+60 feature IDs, 101 current screenshots, the final QA report and evidence gaps.
+Await owner review and a separately assigned task before backend integration. Read [AGENTS.md](AGENTS.md) and
+[Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
+and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
+[session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
 
-## Project overview
+## Objective and approved scope
 
-**Intelligent Investment Portfolio Advisor (IIPA)** is the owner-approved name.
-The original Proposal and legacy `IFMS` identifiers use Intelligent Financial
-Management System. See [branding](docs/branding.md). The objective is to help
-investors track holdings and understand market context, eventually combining
-financial observations, news, events and portfolio analytics with grounded explanations.
+Intelligent Investment Portfolio Advisor (IIPA) is a university FYP for tracking
+paper portfolios and examining market, news, and event evidence with traceable
+analysis. Retain legacy IFMS package identifiers and the approved IIPA branding.
+The roadmap contains 12 modules and 60 features, five in each module. The
+[checked-in feature index](apps/web/src/foundation/modules.ts) mirrors
+[PRD section 6](IFMS_PRD_v1.0.docx). Consult the [TRD](IFMS_TRD_v1.0.docx),
+[database design](IFMS_Database_Backend_Schema_v1.0.docx), and
+[P1 Final plan](docs/P1_FINAL_IMPLEMENTATION_PLAN.md) for assigned work. The
+Proposal PDF is local-only and was cross-checked during P1 Final preflight.
 
-The twelve-module, sixty-feature roadmap is defined by the local Proposal (Table 1, p. 5),
-[PRD §6 and §10](IFMS_PRD_v1.0.docx), [TRD §3, §9 and §19](IFMS_TRD_v1.0.docx)
-and [database design](IFMS_Database_Backend_Schema_v1.0.docx).
-P1 Mid is M1–M3 (15 features). Subscription Plans is a separately approved
-prototype enhancement. Brokerage integration, trade execution, automatic
-rebalancing, custody, guaranteed advice and production-grade infrastructure
-are outside the approved prototype. Subscription billing and entitlements
-are outside the enhancement.
+| Milestone | Module | Verified state on this branch |
+| --- | --- | --- |
+| P1 Mid | M1 User Authentication | Working email/password and Google sign-in/linking, roles, profiles, recovery and session management. |
+| P1 Mid | M2 Portfolio Management | Working USD portfolios, holdings, fractional transactions/reversals, cached-price valuation and watchlists. |
+| P1 Mid | M3 Market Data Management | Working US/USD discovery, quotes, daily OHLCV, volume and validation/refresh diagnostics. |
+| P1 Final | M4 ML Intelligence Engine | Development preview for sentiment, anomalies, activity trends, simulated training history and evaluation. |
+| P1 Final | M5 Financial News Processing | Development preview for sources, collection, categorization, duplicates and metadata. |
+| P1 Final | M6 Event Detection Engine | Development preview for identification, classification, entities, significance and related events. |
+| P2 Mid | M7 Impact Relevance Engine | Development preview covering asset mappings, owned sample portfolios, sector hypotheses, historical comparisons and versioned scores. [REL-01 through REL-05 screenshots](docs/ui-evidence/m7-relevance/README.md) |
+| P2 Mid | M8 Portfolio Risk Analysis | Development preview covering allocation, concentration, simulated volatility, portfolio exposures and risk indicators. [RISK-01 through RISK-05 screenshots](docs/ui-evidence/m8-risk/README.md) |
+| P2 Mid | M9 Forecasting Engine | Development preview covering historical trends, administrator training records, simulated generation, holdout evaluation and uncertainty. [FCST-01 through FCST-05 screenshots](docs/ui-evidence/m9-forecasting/README.md) |
+| P2 Final | M10 Scenario Analysis | Development preview for all five scenario features. [SCEN-01 through SCEN-05 screenshots](docs/ui-evidence/m10-scenarios/README.md) |
+| P2 Final | M11 Event Memory Monitoring | Development preview for future events, followed companies and topics, evidence timelines and emerging themes. [MEM-01 through MEM-05 screenshots](docs/ui-evidence/m11-memory/README.md) |
+| P2 Final | M12 Intelligent Alerts Assistant | Development preview for personalized alerts, preset priorities, evidence-linked detail, scripted assistant and alert history. [ALERT-01 through ALERT-05 screenshots](docs/ui-evidence/m12-alerts/README.md) |
 
-Current workflow: sign in → manage portfolios, transactions and watchlists →
-search assets and view observations → value holdings using eligible cached prices.
-The team requested a PSX-first investment universe, PKR for new Pakistani
-portfolios and KSE-100 as benchmark. External inputs include domestic and
-international news, commodity prices, USD/PKR and economic releases.
-P1 Final adds news processing, analytical signals and events. User-specific
-relevance, monitoring and alerts remain later milestones.
+Subscription Plans is a separate working informational enhancement with Free and
+Pro Coming Soon. Billing, brokerage, order execution, automatic rebalancing,
+custody and guaranteed investment advice are outside scope.
 
-## Technology stack
+## Architecture and boundaries
 
-| Area | Approved/planned | Implemented at this base |
-|---|---|---|
-| UI | React, Tailwind CSS, Chart.js | React/TypeScript, Vite, Tailwind, Chart.js and React Router |
-| App and storage | Node/Express REST, PostgreSQL | Node 24.x, Express/TypeScript, pg, Zod, Decimal.js and versioned SQL |
-| Analytics and language | Python/FastAPI, Pandas, NumPy, scikit-learn, selected NLP libraries, grounded OpenAI explanations | Python 3.13/FastAPI health foundation. No model, analytics pipeline, NLP or OpenAI integration |
-| Market/news | Proposed licensed PSX daily and intraday candidates, Pakistan/global news and official macroeconomic sources | Alpha Vantage US daily adapter and explicitly labeled development fixtures. PSX, PKR portfolios and news integration unimplemented |
-| Authentication | Account lifecycle and role enforcement | Email/password and Google server OAuth with database-backed sessions |
-| Tooling/hosting | VS Code, GitHub and Docker for reproducible demo | Native Windows demo per owner decision; Docker deferred. GitHub Actions validates code. AWS EC2 runbook uses Ubuntu 24.04, PostgreSQL 16, systemd and Nginx HTTPS; deployed revision unverified |
+- [React web](apps/web) uses TypeScript, Vite, Tailwind, React Router and Chart.js.
+  [App routing](apps/web/src/App.tsx) uses the shared session guard.
+  [Foundation components](apps/web/src/foundation) include page and filter
+  layouts, a keyboard-accessible table, chart and evidence components,
+  confidence/status indicators and a synthetic-data badge.
+- [Express API](services/api) runs on Node 24.x with Zod validation, pg and exact
+  decimal calculations. The browser uses same-origin `/api/v1` with cookies and
+  CSRF. [Shared contracts](packages/contracts) define the integrated API shapes.
+  [Migrations](database/migrations) 001 and 002 support M1 through M3 and the separate
+  subscription catalog. The migrator uses checksums and transactions.
+- [FastAPI analytics](services/analytics) on Python 3.13 provides health and
+  readiness endpoints. Analytical pipelines, live news ingestion, and M4 through M12
+  backend features are pending.
+- The protected module directory is available in production. Synthetic previews
+  for the foundation and M4 through M12 use Vite `import.meta.env.DEV` lazy imports,
+  module-specific typed adapters and explicit preview labels. M4 reads M5's
+  canonical article evidence. M6 adds typed event, entity, asset, relation and
+  evidence references with optional M4 signals. M4 training/evaluation and M5
+  operations are admin-only. M6 is read-only for authenticated users.
+- [M7 relevance contracts](apps/web/src/relevance/model.ts) link to exact M6
+  event, asset, entity and evidence IDs. The preview joins account-scoped PKR
+  sample holdings to supported links and uses preset synthetic scores.
+  The holding snapshot and attributable score types can inform M8 and M12.
+- [M8 risk contracts](apps/web/src/risk/model.ts) preserve the M2 holding shape
+  and M7 sample owner, portfolio, asset, sector and event IDs. The risk baseline
+  records priced-portion weights, valuation time, quote coverage and synthetic
+  indicators for future M10 scenario views. M8 uses preset volatility values.
+- [M9 forecast contracts](apps/web/src/forecasts/model.ts) preserve PSX asset
+  IDs, PKR units, model versions, input cutoffs, target sessions, issuance
+  timestamps and uncertainty bounds for M10 scenario inputs. The training
+  history uses the existing administrator role.
 
-## Architecture
+- [M10 scenario contracts](apps/web/src/scenarios/model.ts) retain the owner-scoped M8 baseline, assumptions, coverage and hypothetical results. M12 can reuse these records as attributable inputs.
 
-- [apps/web](apps/web) contains public sign-in/recovery and protected portfolio,
-  market, watchlist, settings and subscription routes. `App.tsx` owns routing,
-  `auth.tsx` holds session state, and `api.ts` calls relative `/api/v1` routes
-  with cookies and CSRF headers. Vite proxies locally. Nginx is the AWS equivalent.
-- [services/api](services/api) owns business rules. `src/server.ts` starts Express;
-  `src/app.ts` mounts routers, security middleware, `/health` and `/ready`.
-  PostgreSQL stores owner-scoped identities and portfolios, and shared market data.
-  [Shared contracts](packages/contracts) define response types.
-- `market-provider.ts` normalizes provider observations. `market.ts` persists
-  accepted records, ingestion runs and issues. `portfolio.ts` uses `ledger.ts`
-  and `valuation.ts` to derive holdings and valuation. Market provenance reaches
-  the UI alongside dates and freshness.
-- [services/analytics](services/analytics) is a separate process with
-  `GET /health` and `GET /ready`. No current Express-to-FastAPI business calls
-  or FastAPI database dependency.
-- Use the [P1 REST and screen inventory](docs/p1-implementation-plan.md#rest-api-inventory)
-  for full routes. Code is authoritative for current behavior.
+- [M11 monitoring contracts](apps/web/src/memory/model.ts) join owner-scoped
+  sample interests to canonical M6 evidence and available M7 mappings. Theme
+  groups retain their contributing events and deduplicated evidence counts.
+  New entries stay in memory for the workspace visit. The TRD persistence,
+  monitoring jobs and date-change detection remain pending.
 
-## Module progress
+- [M12 alert contracts](apps/web/src/alerts/model.ts) link owner-scoped sample
+  alerts and deterministic answers to canonical M5/M6 evidence, compatible M7
+  assessments and seeded M11 monitoring records. Triage and conversation
+  state live for the current workspace visit. Live inference, alert delivery,
+  ranking and persistence remain future integration work.
 
-Statuses: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED`, `TESTED`,
-`COMPLETED`, `BLOCKED`. Completion requires implementation and acceptance
-evidence within the approved milestone. The [P1 feature matrix](docs/p1-real-world-acceptance.md)
-and [later localhost verification](LOCAL_DEMO_SETUP.md#validation-performed-on-this-pc)
-support the three P1 Mid completion entries.
+## Pakistan-first direction
 
-| Module and status | Approved features and implementation | Code/API/data, dependencies and evidence |
-|---|---|---|
-| **1. User Authentication** · `COMPLETED` (P1 Mid) | Registration/login, password management, roles, profile, sessions. Implemented email/password and Google sign-in/linking, recovery, password changes, investor/admin enforcement and revocation. Recovery delivery uses a private local outbox. Production mail is pending. | `auth.ts`, `google.ts`, `auth-context.ts`, `AuthPages.tsx`, `Settings.tsx`. `/auth/*`, `/me`. Users, preferences, identities, sessions, OAuth transactions, reset tokens and audit logs. PostgreSQL and optional configured Google Web OAuth client. Auth unit/integration, race and browser coverage. Owner confirmed real localhost Google login/logout on Nov 11; earlier linking acceptance is in [P1 validation](docs/p1-validation.md). |
-| **2. Portfolio Management** · `COMPLETED` (P1 Mid) | Portfolio creation, holdings, transactions, valuation and watchlists. Implemented edits/archive, fractional ledger/cash records, reversals, holdings and cached-price valuation. Event-driven snapshots satisfy accepted history scope. Daily reconstruction is a future enhancement. | `portfolio.ts`, `ledger.ts`, `valuation.ts`, `Portfolios.tsx`, `Watchlists.tsx`. `/portfolios/*`, `/watchlists/*`. Portfolios, transactions, holdings, valuation snapshots, watchlists and items. Depends on M1 and M3 prices; USD only with separate cash. Unit, ownership/concurrency integration and real-cache browser coverage. Missing/stale quotes are disclosed. |
-| **3. Market Data Management** · `COMPLETED` (P1 Mid) | Collection, latest price updates, historical data, trading volume and validation. Implemented US/USD equity discovery, daily OHLCV, provider status, admin refresh and diagnostics. Expanded live economic feeds remain deferred; existing fixture observations are labeled. | `market.ts`, `market-provider.ts`, `Markets.tsx`. `/assets/*`, `/market/*`. Assets, sources, quotes, bars, economic observations/indicators, ingestion runs and issues. PostgreSQL and authorized Alpha Vantage credentials/quota. Unit, discovery/market integration and five-stock provider/cache/browser evidence. Data is EOD; compact history is unadjusted and up to 100 bars per fetch. |
-| **4. ML Intelligence Engine** · `NOT_STARTED` (P1 Final) | Pending sentiment, anomaly and activity trend detection, model training and evaluation. FastAPI health is shared groundwork only. | Candidate integration point `services/analytics`. Needs approved labeled data, validated inputs and evaluation criteria. |
-| **5. Financial News Processing** · `NOT_STARTED` (P1 Final) | Pending news-source integration, collection, categorization, deduplication and metadata. | Needs authorized feed, data rights and ingestion limits. |
-| **6. Event Detection Engine** · `NOT_STARTED` (P1 Final) | Pending event identification/classification, entity extraction, significance and related-event detection. | Depends on normalized news and evaluated classification/entity methods. |
-| **7. Impact Relevance Engine** · `NOT_STARTED` (P2 Mid) | Pending asset-event mapping, portfolio relevance, sector impact, historical comparison and scoring. | Depends on event and asset identities, M2 holdings and historical observations. |
-| **8. Portfolio Risk Analysis** · `NOT_STARTED` (P2 Mid) | Pending allocation, concentration, volatility, exposure and risk indicators. Current valuation supplies inputs only. | Depends on portfolio holdings, consistent market history and risk methodology. |
-| **9. Forecasting Engine** · `NOT_STARTED` (P2 Mid) | Pending trend analysis, training, forecast generation/evaluation and uncertainty reporting. | Needs time series and approved validation/backtesting design. |
-| **10. Scenario Analysis** · `NOT_STARTED` (P2 Final) | Pending what-if, stress and asset-change scenarios, exposure comparison and results. | Depends on holdings, risk calculations and approved scenario inputs. |
-| **11. Event Memory Monitoring** · `NOT_STARTED` (P2 Final) | Pending saved future events, company/topic monitoring, timelines and emerging themes. | Depends on normalized events and monitoring cadence. |
-| **12. Intelligent Alerts Assistant** · `NOT_STARTED` (P2 Final) | Pending personalized/prioritized alerts, evidence-based explanations, natural-language assistant and history. | Depends on event/relevance and analytical outputs; planned grounded language layer. |
+The target pilot is OGDC, PSO, LUCK, HBL and SYS, with PKR as the proposed new
+Pakistani portfolio default, Asia/Karachi calendar handling and KSE-100 as a
+benchmark in index points. Preserve the working US/USD implementation and
+historical records. The team refinement requires supervisor confirmation where
+applicable. Actual PSX daily/intraday usage, permitted publisher data and
+Pakistan-specific evaluation labels remain gated. Keep source observations,
+general event significance, transmission hypotheses and user-specific relevance
+distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
+[data source registry](docs/DATA_SOURCE_REGISTRY.md).
 
-For each of M4–M12, the checked-out source has no module-specific implementation,
-partial feature, API route, migrated table or feature tests. Proposed routes and
-tables are design references in the PRD/TRD/schema. Dependencies shown are planning
-inputs, with exact choices and readiness still requiring milestone preflight.
+## Development, security and Git
 
-**Separate enhancement — Subscription Plans** · `COMPLETED` locally.
-`Subscription.tsx`, `subscriptions.ts`, protected `/subscription` and
-`GET /api/v1/subscription-plans`. Free $0 and Pro Coming Soon come from
-`subscription_plans`; no price for Pro, purchase flow or access restriction.
-Migration seed, API authorization and browser UI tests passed.
+- Continue the frontend workstream in the isolated `.tmp/frontend-foundation`
+  worktree. The primary `feature/p1-pakistan-market-foundation` checkout has
+  uncommitted market, currency and dependency changes. Preserve it as found.
+- The guarded [local demo](LOCAL_DEMO_SETUP.md) uses an approved loopback
+  development database and serves Vite at [localhost:5173](http://localhost:5173).
+  Use separate disposable PostgreSQL databases for integration and browser
+  testing. Keep development and production credentials private and separate.
+- Preserve exact Origin/CORS, CSRF, server authorization and account ownership,
+  OAuth PKCE/state/nonce, opaque session tokens, decimal ledger arithmetic and
+  provider provenance. Use additive migrations only when authorized, with no
+  destructive edits to applied migration files.
+- Keep PR #4 draft on the current frontend task branch. Its base is
+  `docs/p1-final-preflight` at `48dcfa3`. The active
+  [main ruleset](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/rules/24410479) requires a PR, one approval and
+  resolved conversations, and blocks deletion and force pushes. Its named
+  required-check list was empty at verification. Recheck rules and live CI
+  before any release. Merges and deployments require separate owner approval.
 
-## Database context
+## Validation and limitations
 
-[Migration 001](database/migrations/001_p1_foundation.sql) creates 21 domain
-tables across M1–M3, including audit/quality data. [Migration 002](database/migrations/002_subscription_plans.sql)
-adds the two-row plan catalog. `services/api/src/db/migrate.ts` tracks checksums in
-`schema_migrations`, locks migration execution and applies each migration in a
-transaction. Latest recorded local check found both migrations, 23 tables including
-the ledger, 53 indexes and 247 constraints. Fresh/repeat runs also passed on
-disposable PostgreSQL 16. The proposed PSX/PKR, news, analytics and event changes
-are additive and remain in planning.
+See the [final QA report](docs/university-ui-submission/QA_REPORT.md) for
+verified typography, all 60 feature IDs, screenshot links and hosted checks.
+Local lint, typecheck, build, 109 unit tests, 56 database tests, 62 full browser
+tests (one real-provider skip), and 58 final capture tests passed. Actual zoom
+passed 26 checks at 125% and 200%. Production bundles exclude previews.
+Inherited dependency findings and analytics collection remain open.
 
-Users own portfolios/watchlists and sessions; identities attach to users.
-Transactions and persisted holdings belong to portfolios, while asset references
-connect holdings and watchlist items to provider prices. Snapshots preserve
-valuation history per portfolio. Quotes/bars reference an asset and source.
-Subscription plans have no user relationship.
-
-## Authentication and security
-
-Scrypt password hashes; hashed opaque session and reset tokens; HttpOnly,
-SameSite=Lax cookies, Secure in production; expiry, revocation and single-use reset.
-Google uses bound, expiring single-use state, PKCE S256, nonce and server-side
-ID-token validation with audience and verified email checks. Account linking is
-explicit and tied to the authenticated session. Matching email alone grants no link.
-
-Express enforces exact Origin/CORS, CSRF for authenticated writes, role and
-ownership checks, parameterized queries, validation, request limits and
-sanitized provider errors. Proxy trust is opt-in for loopback Nginx. See
-[security and E2E evidence](docs/p1-validation.md) and [local review](LOCAL_DEMO_SETUP.md).
-Recheck public OAuth, TLS, backup/restore and production mail in their respective
-approved tasks. Local checks do not establish the currently deployed behavior.
-
-## Development environment
-
-Use Git, Node 24.x, npm and PostgreSQL 16 or 18. Dec 9 PSX preflight verified
-portable Node 24.23.0/npm 11.21.3 for a temporary shell. The machine default
-remains Node 26.12.1. [Local demo setup](LOCAL_DEMO_SETUP.md) covers private
-configuration and database creation. Under the repository root:
-
-```powershell
-npm.cmd ci
-npm.cmd run demo:migrate
-npm.cmd run demo:check
-npm.cmd run demo
-```
-
-The guarded launcher targets development database `fyp_portfolio_dev` on loopback
-5432. It builds Express, binds API `127.0.0.1:3001` and starts Vite. Open
-`http://localhost:5173`. API is `http://localhost:3001`; Google callback is
-`http://localhost:3001/api/v1/auth/google/callback`. Keep the browser hostname
-consistent. For separate startup use `npm.cmd run build -w @ifms/api`,
-`npm.cmd run start -w @ifms/api` and `npm.cmd run dev -w @ifms/web`. The original
-`npm.cmd run dev` watch workflow also exists. Optional analytics uses Python 3.13
-and `uvicorn ifms_analytics.app:app --host 127.0.0.1 --port 8001 --reload` from its
-installed virtual environment. See the [analytics setup](services/analytics/README.md).
-No Docker configuration in this baseline.
-
-Environment names from [.env.example](.env.example): `DATABASE_URL`,
-`TEST_DATABASE_URL`, `FRONTEND_ORIGIN`, `HOST`, `PORT`, `NODE_ENV`,
-`SESSION_HOURS`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`,
-`MARKET_PROVIDER`, `ALPHA_VANTAGE_API_KEY`, `QUOTE_MAX_AGE_HOURS`,
-`MAIL_OUTPUT_DIR`, `ANALYTICS_HOST`, `ANALYTICS_PORT`, `TRUST_PROXY_LOOPBACK`.
-Store values privately. Keep production configuration separate.
-
-Use `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`,
-and `npm.cmd audit --audit-level=moderate`. Use `npm.cmd run test:db` and
-`npm.cmd run test:e2e` with distinct disposable databases as documented.
-Never point test resets at the normal development or production DB. In real-data
-demo mode preserve provider cache and avoid the synthetic `db:seed` command.
-
-## GitHub context
-
-- [Repository](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP).
-  Active local branch `docs/p1-final-preflight` was created from `docs/project-context`
-  at `7ea65ea`, also the ref for `origin/demo/localhost-setup` on Dec 9.
-  Remote default `main` pointed to `91bb418`. Confirm the integration base at plan review.
-- Existing PR stack verified open: [#1 repository management](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/1)
-  (ready for review), [#2 orchestration](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/2)
-  (draft), [#3 earlier P1 work](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/3)
-  (draft). The demo and context branches are separate from this stack.
-- [Recorded main protections](docs/repository-management-setup.md#verified-main-protections)
-  include a PR, an approving review, conversation resolution, and no forced push or
-  deletion. Reverify enforcement before release. Owner approval is required for merge.
-- [CI for 7ea65ea](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/43081872314):
-  all four jobs reported success (Windows/Linux quality, PostgreSQL/browser,
-  analytics). Workflows are validation only.
-- AWS is the owner-reported production host. [EC2 runbook](deploy/ec2/README.md)
-  and [deployment checks](deploy/ec2/validation.md) describe repository tooling,
-  not live AWS state. Owner reported Vercel suspended before demo pushes.
-
-## Architectural decisions
-
-| Decision | Reason, constraints and reference | Status |
-|---|---|---|
-| IIPA branding with legacy internal names | Approved presentation change preserves routes, schema and packages. [Branding](docs/branding.md). | Implemented |
-| Native localhost workflow, guarded compiled API | Owner selected Windows without Docker. Compiled Express avoided watch startup trouble on this PC. [Launcher](scripts/local-demo.ts). | Tested |
-| USD ledger with event-driven snapshots | Preserve exact decimal arithmetic and auditability. Daily reconstruction deferred by owner. [Acceptance](docs/p1-real-world-acceptance.md). | Accepted |
-| Real EOD source plus separate fixtures | Real data retains provenance and freshness; quotas or failures preserve good cache. [Provider](services/api/src/market-provider.ts). | Tested |
-| Pakistan-first investment universe | Five PSX equities, KSE-100 benchmark, PKR defaults for new PSX portfolios and external context. Legacy US pilot is superseded for the target, with its implementation and records preserved. [Scope](docs/PAKISTAN_MARKET_SCOPE.md). | Team requested, supervisor confirmation pending where applicable |
-| Existing PG16 cluster and versioned EC2 releases | Avoid cluster replacement; retain backups, app rollback and explicit database recovery. [Runbook](deploy/ec2/README.md). | Locally validated; live release unverified |
-| FastAPI foundation before models | P1 Mid business rules stay in Express. TRD assigns future analytical computation to Python and grounded explanations to language AI. | Foundation only |
-
-## Known issues and blockers
-
-- Market quota, compact EOD history and stale cached observations are accepted P1
-  limits. Check provider authorization and freshness before a new demo.
-- Local password reset uses an ignored outbox; deployed delivery needs a production
-  adapter if required. Public runtime, OAuth and restore checks remain unverified
-  in this snapshot. Keep local and production evidence separate.
-- P1 Final preflight is `ACTION_REQUIRED`. Confirm the refined scope, PSX data
-  licensing and entitlement, allowed domestic/global news use, and Pakistan
-  evaluation labels. All five pilot identities and one daily sample window were
-  verified. Per-ticker five-minute coverage and examiner display scope remain open.
-- The temporary Node 24 demo guard, lint, typecheck, 68 unit tests and build passed.
-  The default runtime and installed dependency advisories remain open. A scratch
-  npm lockfile audit and two pinned Python candidate checks returned zero findings.
-  The plan records the candidates and the isolated validation still required.
-- Older P1 notes are snapshots. The implementation plan mentions readiness for
-  the foundation alone and AWS deferred. Current Express requires both migrations
-  and the repository has an EC2 runbook. Earlier three-symbol evidence was expanded
-  to five. Historical records are preserved.
-- Proposal pp. 5 and 11–12 were extracted and cross-checked against PRD §§6.4–6.6
-  and 10, TRD §§9 and 19, and the proposed schema during this preflight.
-
-## Current development state
-
-Pakistan-first Phase 0 documentation is current at `7ea65ea`. P1 Mid remains accepted within the
-demo scope, including the owner's prior Google sign-in confirmation. The Dec 9
-baseline passed Node lint, typecheck, build, 35 web tests, 33 API unit tests,
-56 PostgreSQL integration tests and 5 FastAPI health tests. Disposable browser
-checks and the dependency audits are recorded in the plan. The read-only local
-DB check confirmed migrations 001/002 and the two subscription plan rows.
-
-This Phase 0 snapshot accompanies the planning checkpoint on
-`docs/p1-final-preflight`.
-Pre-existing `AGENTS.md`, `Proposal.pdf` and `.vscode/` work was preserved.
-Application source, local configuration and development database records were
-preserved. Test migrations ran only against disposable databases.
-
-## Next steps
-
-1. Obtain supervisor confirmation where required, then confirm the pilot scope,
-   integration base, data rights and permitted academic demonstration audience.
-2. With preflight `READY`, implement one licensed PSX/PKR daily slice with a
-   reproducible KSE-100 benchmark and unchanged USD valuation regression. Expand
-   to the five verified tickers, then begin M5 with an approved metadata feed.
-3. Review a separate dependency remediation change and use the supported Node 24
-   path for verification. Keep public runtime and deployment verification separate.
+Branding, P1 lifecycle and subscription browser timeouts were already present
+at the M6 handoff, as were analytics collection failing on an OpenTelemetry
+deprecation warning and the npm audit findings in the frontend lockfile
+(one moderate, 12 high and two critical in the M12 audit). P1 still has daily/limited market history, provider
+quotas, a local outbox for recovery, and unverified production runtime.
+The [previous context](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/blob/d9034e085a2515655ad9a36abac0a2631416d83b/PROJECT_CONTEXT.md)
+retains older validation snapshots and architectural decisions.
