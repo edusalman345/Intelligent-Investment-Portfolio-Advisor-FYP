@@ -1,9 +1,10 @@
 # IIPA project context
 
 Snapshot verified 2026-12-17. The latest application checkpoint is
-`8ccb13f3e6d9754e130d09708b8210dbc898f513` on `feature/frontend-foundation`.
-Phase 9 completed the M11 Event Memory Monitoring development preview. Begin M12
-Intelligent Alerts Assistant when assigned. Read [AGENTS.md](AGENTS.md) and
+`40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0` on `feature/frontend-foundation`.
+Phase 10 completed the M12 Intelligent Alerts Assistant development preview.
+All 12 modules have frontend design coverage, subject to final audit. The next
+phase is University UI/UX Documentation and Final Frontend QA. Read [AGENTS.md](AGENTS.md) and
 [Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
 and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
 [session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
@@ -33,7 +34,7 @@ Proposal PDF is local-only and was cross-checked during P1 Final preflight.
 | P2 Mid | M9 Forecasting Engine | Development preview covering historical trends, administrator training records, simulated generation, holdout evaluation and uncertainty. [FCST-01 through FCST-05 screenshots](docs/ui-evidence/m9-forecasting/README.md) |
 | P2 Final | M10 Scenario Analysis | Development preview for all five scenario features. [SCEN-01 through SCEN-05 screenshots](docs/ui-evidence/m10-scenarios/README.md) |
 | P2 Final | M11 Event Memory Monitoring | Development preview for future events, followed companies and topics, evidence timelines and emerging themes. [MEM-01 through MEM-05 screenshots](docs/ui-evidence/m11-memory/README.md) |
-| P2 Final | M12 Intelligent Alerts Assistant | Planned. Uses monitoring, relevance and attributable analytics. |
+| P2 Final | M12 Intelligent Alerts Assistant | Development preview for personalized alerts, preset priorities, evidence-linked detail, scripted assistant and alert history. [ALERT-01 through ALERT-05 screenshots](docs/ui-evidence/m12-alerts/README.md) |
 
 Subscription Plans is a separate working informational enhancement with Free and
 Pro Coming Soon. Billing, brokerage, order execution, automatic rebalancing,
@@ -55,7 +56,7 @@ custody and guaranteed investment advice are outside scope.
   readiness endpoints. Analytical pipelines, live news ingestion, and M4 through M12
   backend features are pending.
 - The protected module directory is available in production. Synthetic previews
-  for the foundation and M4 through M11 use Vite `import.meta.env.DEV` lazy imports,
+  for the foundation and M4 through M12 use Vite `import.meta.env.DEV` lazy imports,
   module-specific typed adapters and explicit preview labels. M4 reads M5's
   canonical article evidence. M6 adds typed event, entity, asset, relation and
   evidence references with optional M4 signals. M4 training/evaluation and M5
@@ -80,6 +81,12 @@ custody and guaranteed investment advice are outside scope.
   groups retain their contributing events and deduplicated evidence counts.
   New entries stay in memory for the workspace visit. The TRD persistence,
   monitoring jobs and date-change detection remain pending.
+
+- [M12 alert contracts](apps/web/src/alerts/model.ts) link owner-scoped sample
+  alerts and deterministic answers to canonical M5/M6 evidence, compatible M7
+  assessments and seeded M11 monitoring records. Triage and conversation
+  state live for the current workspace visit. Live inference, alert delivery,
+  ranking and persistence remain future integration work.
 
 ## Pakistan-first direction
 
@@ -115,15 +122,15 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 
 ## Validation and limitations
 
-See the [M11 verification record](docs/FRONTEND_HANDOFF.md#m11-validation)
-for local outcomes and hosted checks. The focused browser checks exercise
-saved items, duplicate handling, chronological evidence and responsive layout.
-Production bundles exclude the M11 preview.
+See the [M12 verification record](docs/FRONTEND_HANDOFF.md#m12-validation)
+for local outcomes and hosted checks. Production bundles exclude the M12
+preview. The next phase includes a cross-module audit of all 60 approved
+feature identifiers and their desktop/mobile evidence.
 
 Branding, P1 lifecycle and subscription browser timeouts were already present
 at the M6 handoff, as were analytics collection failing on an OpenTelemetry
 deprecation warning and the npm audit findings in the frontend lockfile
-(12 high, one critical). P1 still has daily/limited market history, provider
+(one moderate, 12 high and two critical in the M12 audit). P1 still has daily/limited market history, provider
 quotas, a local outbox for recovery, and unverified production runtime.
 The [previous context](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/blob/d9034e085a2515655ad9a36abac0a2631416d83b/PROJECT_CONTEXT.md)
 retains older validation snapshots and architectural decisions.

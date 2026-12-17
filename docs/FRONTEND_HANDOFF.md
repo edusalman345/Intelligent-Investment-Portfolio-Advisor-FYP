@@ -1,7 +1,7 @@
 # IIPA frontend handoff
 
 Verified 2026-12-17. Start with the [compact session guide](CODEX_START_HERE.md)
-and [project context](../PROJECT_CONTEXT.md). This document records the M11
+and [project context](../PROJECT_CONTEXT.md). This document records the M12
 application checkpoint and the boundaries for future frontend work.
 
 ## A. Current development state
@@ -10,19 +10,20 @@ application checkpoint and the boundaries for future frontend work.
 | --- | --- |
 | Repository | [Intelligent Investment Portfolio Advisor FYP](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP) |
 | Active branch | `feature/frontend-foundation`, in the isolated `.tmp/frontend-foundation` worktree |
-| Latest application commit | [`8ccb13f3e6d9754e130d09708b8210dbc898f513`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/8ccb13f3e6d9754e130d09708b8210dbc898f513), M11 Event Memory Monitoring frontend |
+| Latest application commit | [`40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0), M12 Intelligent Alerts Assistant frontend |
 | Frontend base | `48dcfa39855d70cc3a8172a2efc015a25939ba6c` on `docs/p1-final-preflight` |
 | Pull request | [#4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4), open draft from `feature/frontend-foundation` into `docs/p1-final-preflight`. Unmerged. Verify the current head after this documentation update. |
-| Working tree | Frontend worktree was clean and matched draft PR #4 at the M10 checkpoint (`41feeb4`) before starting M11. |
+| Working tree | Frontend worktree was clean and matched draft PR #4 at the M11 checkpoint (`2137218`) before starting M12. |
 | Other checkout | Primary worktree on `feature/p1-pakistan-market-foundation` at `48dcfa3`, with uncommitted PSX/PKR UI, contracts, portfolio and market API work, dependency changes and tests. It also contains an untracked proposed migration 003, a local Proposal PDF and editor files. Preserve them in place. |
 | Release | No merge or deployment performed by the frontend workstream. The active production revision and runtime were outside this verification. See the [EC2 runbook](../deploy/ec2/README.md) for recorded deployment procedures. |
 
 Completed in order: Phase 1 shared foundation (`cd32bc1`), Phase 2 M5 Financial
 News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), Phase 4 M6 Event
 Detection (`d9034e0`), Phase 5 M7 Impact Relevance (`1f6c9fb`), Phase 6 M8
-Portfolio Risk Analysis (`c5c1c20`) Phase 7 M9 Forecasting Engine (`2b7b4d1`), Phase 8 M10 Scenario Analysis and Phase 9 M11 Event Memory Monitoring. M1 through M3 and the
-separate Subscription Plans enhancement were working before the frontend phases.
-M12 has directory entries and approved feature labels.
+Portfolio Risk Analysis (`c5c1c20`), Phase 7 M9 Forecasting Engine (`2b7b4d1`), Phase 8 M10 Scenario Analysis, Phase 9 M11 Event Memory Monitoring and Phase 10 M12 Intelligent Alerts Assistant.
+M1 through M3 and the separate Subscription Plans enhancement were working
+before these frontend phases. All 12 modules have frontend design coverage,
+subject to final audit.
 
 ## B. Frontend architecture
 
@@ -33,7 +34,7 @@ M12 has directory entries and approved feature labels.
 | [pages/](../apps/web/src/pages) | Working dashboard, authentication, portfolios, watchlists, markets, settings and subscription screens. |
 | [styles.css](../apps/web/src/styles.css), [ui.tsx](../apps/web/src/ui.tsx), [charts.tsx](../apps/web/src/charts.tsx) | Existing IIPA visual tokens and responsive workspace styling, base UI primitives and Chart.js visualizations. |
 | [foundation/](../apps/web/src/foundation) | Grouped module directory, shared layout, selectors, financial metrics, data tables, filters, charts, status/confidence, evidence, resource states and synthetic-data badge. The feature index lists all 60 approved features. |
-| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance), [risk/](../apps/web/src/risk), [forecasts/](../apps/web/src/forecasts), [scenarios/](../apps/web/src/scenarios), [memory/](../apps/web/src/memory) | Module screens, typed models, deterministic fixture adapters and contract tests. |
+| [news/](../apps/web/src/news), [intelligence/](../apps/web/src/intelligence), [events/](../apps/web/src/events), [relevance/](../apps/web/src/relevance), [risk/](../apps/web/src/risk), [forecasts/](../apps/web/src/forecasts), [scenarios/](../apps/web/src/scenarios), [memory/](../apps/web/src/memory), [alerts/](../apps/web/src/alerts) | Module screens, typed models, deterministic fixture adapters and contract tests. |
 | [test configuration](../playwright.config.ts), [browser specs](../tests/e2e), [UI evidence](ui-evidence) | Disposable database guards, scoped browser coverage, and desktop/mobile screenshots. |
 
 Use the existing forest-colored workspace, neutral panels, native labeled
@@ -42,7 +43,7 @@ protected `/modules` directory. Use the same route structure for preview
 navigation and deep links. The directory remains in production with unfinished
 modules marked as planned. In Vite development it links to the foundation
 preview (`/modules/preview`), M5 (`/news`), M4 (`/intelligence`), M6
-(`/events`), M7 (`/relevance`), M8 (`/risk`), M9 (`/forecasts`), M10 (`/scenarios`) and M11 (`/monitoring`). The session guard redirects anonymous visitors to sign-in.
+(`/events`), M7 (`/relevance`), M8 (`/risk`), M9 (`/forecasts`), M10 (`/scenarios`), M11 (`/monitoring`) and M12 (`/alerts`). The session guard redirects anonymous visitors to sign-in.
 M5 `/news/operations` and M4 `/intelligence/runs` and
 `/intelligence/evaluation` restrict access to `ADMIN`, as does M9 `/forecasts/training`. M6 overview, feed and
 detail and the M7 and M8 views are read-only for signed-in investors and
@@ -54,7 +55,7 @@ directory link. Keep fixture imports local to development entry points or other
 development-only adapters. Inject the adapter into screens and reuse the
 foundation's loading, error and empty patterns. Preview data comes from
 deterministic local fixtures and requests no unfinished API endpoints. The
-production bundle check at M11 verified core routes and excluded preview links,
+production bundle check at M12 verified core routes and excluded preview links,
 module-specific styles, and fixture markers.
 
 ### Evidence and identifiers
@@ -106,9 +107,50 @@ module-specific styles, and fixture markers.
 | M7 Impact Relevance | Overview and all five REL features. Inspect direct and indirect PSX links, session-scoped portfolio holdings and scores, sector directions, earlier events and score factors. [M7 screenshot coverage matrix](ui-evidence/m7-relevance/README.md) |
 | M8 Portfolio Risk Analysis | Overview and all five RISK features. Inspect allocation, concentration, preset volatility, exposure comparisons and documented indicators. [M8 screenshot coverage matrix](ui-evidence/m8-risk/README.md) |
 | M9 Forecasting Engine | Overview and all five FCST features. Inspect synthetic closes, administrator training records, forecast generation, matched evaluation and interval reporting. [M9 screenshot coverage matrix](ui-evidence/m9-forecasting/README.md) |
-
 | M10 Scenario Analysis | Overview and all five SCEN features. [M10 screenshot coverage matrix](ui-evidence/m10-scenarios/README.md) |
 | M11 Event Memory Monitoring | Saved events, company and topic monitoring, chronological evidence and emerging themes. [M11 screenshot coverage matrix](ui-evidence/m11-memory/README.md) |
+| M12 Intelligent Alerts Assistant | Inbox, prioritization, evidence detail, scripted chat and local alert history. [M12 screenshot coverage matrix](ui-evidence/m12-alerts/README.md) |
+
+### M12 validation
+
+Scope follows Proposal Table 1 and p. 13, PRD §6.12 and the TRD module
+matrix. Independent source and security review passed after fixes to citation
+keys, answer prerequisites and conversation scrolling.
+
+- ALERT-01 shows portfolio, watchlist and monitor alerts with combined priority,
+  category, portfolio and status filters.
+- ALERT-02 displays preset tiers, recency within ties, unavailable assessments,
+  supporting factors, M6 significance and M7 portfolio relevance.
+- ALERT-03 separates observations, simulated assessments and uncertainty.
+  Detail pages show conflicting, stale and insufficient evidence and link to
+  compatible exact M5, M6, M7 and M11 fixtures.
+- ALERT-04 lets users select or start a conversation, send sample questions
+  and inspect cited scripted answers. Unsupported and insufficient-evidence
+  questions have explicit outcomes.
+- ALERT-05 keeps local read and dismiss timestamps in filterable history and
+  retains archived and unavailable portfolio labels.
+
+| Command or check | Outcome |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Passed on Node 24.22.1. Core routes remain in the production bundle. M12 preview paths, link, styles and fixtures are excluded. |
+| `npm.cmd test` | Passed 76 web and 33 API unit tests, including four M12 model tests and two resource/scope view tests. |
+| `npm.cmd run test:db` | Passed all 56 integration tests on disposable PostgreSQL 16. |
+| Focused Playwright | Seven M12 and 51 existing foundation/M4–M11 checks passed in Chrome using a separate disposable browser database. M12 made zero unexpected API requests. [Nine desktop and mobile captures](ui-evidence/m12-alerts/README.md) |
+| `npm.cmd audit --audit-level=moderate --json` | Failed with 15 entries (one moderate, 12 high, two critical). Dependency manifests and lockfile match the M11 baseline. |
+| Hosted baseline on `2137218` | [Policy check](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49879925403) passed. [PR application CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49879925460) and [push application CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49879909557) failed. PR logs show 51 browser passes, three legacy browser timeouts and one fixture-mode skip, the OpenTelemetry collection warning, and the audit advisories. [Latest draft PR checks](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4/checks) |
+
+```powershell
+$env:IIPA_M12_SCREENSHOTS = '1'
+npm.cmd run test:e2e -- --config .tmp/m9.playwright.config.ts tests/e2e/alerts.spec.ts --global-timeout=180000
+Remove-Item Env:IIPA_M12_SCREENSHOTS
+npm.cmd run test:e2e -- --config .tmp/m9.playwright.config.ts tests/e2e/memory.spec.ts tests/e2e/scenarios.spec.ts tests/e2e/forecasts.spec.ts tests/e2e/risk.spec.ts tests/e2e/relevance.spec.ts tests/e2e/events.spec.ts tests/e2e/intelligence.spec.ts tests/e2e/news.spec.ts tests/e2e/foundation.spec.ts --global-timeout=240000
+```
+
+The ignored Playwright override isolates ports and disposable databases. Alert
+and chat changes reset on leaving or reloading the preview. The examples cover
+preset priority and scripted explanations. Real ranking, delivery, storage
+and inference remain future integration work. Reverting the M12 application
+commit removes the preview without a database rollback.
 
 ### M11 validation
 
@@ -372,8 +414,7 @@ and [TRD](../IFMS_TRD_v1.0.docx) plus the relevant adapters and browser specs.
 
 | Phase | Approved features and frontend dependency |
 | --- | --- |
-| M12 Intelligent Alerts Assistant `ALERT-01` through `ALERT-05` | Personalized alerts, prioritization, evidence-based explanations, natural-language assistant and alert history. Reuse monitoring, relevance and attributed analytical outputs. Frontend fixtures must show the provenance and limits of the response. |
-| University UI evidence | Once the module previews are accepted, compile desktop/mobile captures and a feature-to-screenshot index against all 60 approved feature IDs. Use sanitized displays and clearly mark synthetic evidence. Preserve historical captures as dated evidence. |
+| University UI/UX Documentation and Final Frontend QA | Audit all 12 modules and 60 feature IDs. Compile desktop/mobile captures and a feature-to-screenshot index. Use sanitized displays, mark synthetic evidence and preserve dated captures. |
 
 ## F. Non-negotiable rules
 
