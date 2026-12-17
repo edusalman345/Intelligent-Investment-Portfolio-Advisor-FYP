@@ -146,6 +146,19 @@ Remove-Item Env:IIPA_M12_SCREENSHOTS
 npm.cmd run test:e2e -- --config .tmp/m9.playwright.config.ts tests/e2e/memory.spec.ts tests/e2e/scenarios.spec.ts tests/e2e/forecasts.spec.ts tests/e2e/risk.spec.ts tests/e2e/relevance.spec.ts tests/e2e/events.spec.ts tests/e2e/intelligence.spec.ts tests/e2e/news.spec.ts tests/e2e/foundation.spec.ts --global-timeout=240000
 ```
 
+The hosted M12 checkpoint `728b3ac` passed the
+[policy check](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49982453670).
+Both [PR CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49982453842)
+and [push CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/49982446618)
+failed. All seven M12 browser cases passed on the PR run. Its full browser
+suite reported 57 passes, four failures and one fixture-mode skip: branding,
+P1 lifecycle, subscription and the foundation API-traffic assertion. The
+foundation test had started recording immediately after navigation appeared
+during registration, before dashboard data requests completed. The follow-up
+waits for the loaded dashboard before starting the same zero-request assertion.
+The local isolated Chrome rerun passed all eight foundation/M12 tests with
+the corrected test boundary. The audit and analytics warning reproduced.
+The follow-up revision's hosted status is tracked in draft PR #4.
 The ignored Playwright override isolates ports and disposable databases. Alert
 and chat changes reset on leaving or reloading the preview. The examples cover
 preset priority and scripted explanations. Real ranking, delivery, storage

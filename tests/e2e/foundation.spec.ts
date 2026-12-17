@@ -11,6 +11,8 @@ test('module directory and PSX fixture preview reuse the protected workspace wit
   await page.getByRole('button', { name: 'Create account' }).click();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(nav).toBeVisible();
+  // Account registration opens the dashboard, which performs its own API reads.
+  await expect(page.getByRole('heading', { name: 'Market explorer' })).toBeVisible();
 
   const apiRequests: string[] = [];
   page.on('request', request => {
