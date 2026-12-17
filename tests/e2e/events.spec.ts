@@ -43,12 +43,13 @@ async function openFixtureSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null)
 
 async function screenshot(page: Page, name: string, panel?: Locator) {
   if (process.env.IIPA_M6_SCREENSHOTS !== '1') return;
-  const dir = resolve('docs/ui-evidence/m6-events');
+  const dir = resolve(process.env.IIPA_SCREENSHOT_ROOT ?? 'docs/ui-evidence', 'm6-events');
   await mkdir(dir, { recursive: true });
   const path = resolve(dir, name);
   if (panel) {
     await panel.screenshot({ path, animations: 'disabled', timeout: 10000 });
   } else {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.screenshot({ path, animations: 'disabled', fullPage: true, timeout: 10000 });
   }
 }

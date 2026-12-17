@@ -30,7 +30,7 @@ async function interceptSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null) {
 
 async function capture(page: Page, filename: string) {
   if (process.env.IIPA_M9_SCREENSHOTS !== '1') return;
-  const dir = resolve('docs/ui-evidence/m9-forecasting');
+  const dir = resolve(process.env.IIPA_SCREENSHOT_ROOT ?? 'docs/ui-evidence', 'm9-forecasting');
   await mkdir(dir, { recursive: true });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: resolve(dir, filename), fullPage: true, animations: 'disabled', timeout: 10000 });

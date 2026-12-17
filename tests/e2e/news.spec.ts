@@ -39,9 +39,10 @@ async function openFixtureSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null)
 
 async function screenshot(page: Page, name: string) {
   if (process.env.IIPA_NEWS_SCREENSHOTS !== '1') return;
-  const directory = resolve('docs/ui-evidence/m5-news');
+  const directory = resolve(process.env.IIPA_SCREENSHOT_ROOT ?? 'docs/ui-evidence', 'm5-news');
   await mkdir(directory, { recursive: true });
-  await page.screenshot({ path: resolve(directory, name), fullPage: true, timeout: 10000 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({ path: resolve(directory, name), fullPage: true, animations: 'disabled', timeout: 10000 });
 }
 
 test.describe('M5 news on desktop', () => {

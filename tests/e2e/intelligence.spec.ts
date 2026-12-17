@@ -37,8 +37,9 @@ async function openFixtureSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null)
 
 async function screenshot(page: Page, name: string) {
   if (process.env.IIPA_M4_SCREENSHOTS !== '1') return;
-  const dir = resolve('docs/ui-evidence/m4-intelligence');
+  const dir = resolve(process.env.IIPA_SCREENSHOT_ROOT ?? 'docs/ui-evidence', 'm4-intelligence');
   await mkdir(dir, { recursive: true });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: resolve(dir, name), animations: 'disabled', fullPage: true, timeout: 10000 });
 }
 

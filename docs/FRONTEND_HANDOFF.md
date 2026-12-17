@@ -1,8 +1,7 @@
 # IIPA frontend handoff
 
 Verified 2026-12-17. Start with the [compact session guide](CODEX_START_HERE.md)
-and [project context](../PROJECT_CONTEXT.md). This document records the M12
-application checkpoint and the boundaries for future frontend work.
+and [project context](../PROJECT_CONTEXT.md). This document records the university frontend QA checkpoint and the boundaries for future work.
 
 ## A. Current development state
 
@@ -10,10 +9,10 @@ application checkpoint and the boundaries for future frontend work.
 | --- | --- |
 | Repository | [Intelligent Investment Portfolio Advisor FYP](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP) |
 | Active branch | `feature/frontend-foundation`, in the isolated `.tmp/frontend-foundation` worktree |
-| Latest application commit | [`40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0), M12 Intelligent Alerts Assistant frontend |
+| Latest application commit | [`1a4fac492a61aabc7c85a49e22365184ac88582e`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/1a4fac492a61aabc7c85a49e22365184ac88582e), University typography and responsive presentation |
 | Frontend base | `48dcfa39855d70cc3a8172a2efc015a25939ba6c` on `docs/p1-final-preflight` |
 | Pull request | [#4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4), open draft from `feature/frontend-foundation` into `docs/p1-final-preflight`. Unmerged. Verify the current head after this documentation update. |
-| Working tree | Frontend worktree was clean and matched draft PR #4 at the M11 checkpoint (`2137218`) before starting M12. |
+| Working tree | Frontend worktree was clean and matched draft PR #4 at the M12 follow-up checkpoint (`961609a`) before final QA. |
 | Other checkout | Primary worktree on `feature/p1-pakistan-market-foundation` at `48dcfa3`, with uncommitted PSX/PKR UI, contracts, portfolio and market API work, dependency changes and tests. It also contains an untracked proposed migration 003, a local Proposal PDF and editor files. Preserve them in place. |
 | Release | No merge or deployment performed by the frontend workstream. The active production revision and runtime were outside this verification. See the [EC2 runbook](../deploy/ec2/README.md) for recorded deployment procedures. |
 
@@ -22,8 +21,7 @@ News (`b934825`), Phase 3 M4 ML Intelligence (`e83b205`), Phase 4 M6 Event
 Detection (`d9034e0`), Phase 5 M7 Impact Relevance (`1f6c9fb`), Phase 6 M8
 Portfolio Risk Analysis (`c5c1c20`), Phase 7 M9 Forecasting Engine (`2b7b4d1`), Phase 8 M10 Scenario Analysis, Phase 9 M11 Event Memory Monitoring and Phase 10 M12 Intelligent Alerts Assistant.
 M1 through M3 and the separate Subscription Plans enhancement were working
-before these frontend phases. All 12 modules have frontend design coverage,
-subject to final audit.
+before these frontend phases. All 12 module designs are covered by the final audit; refer to the feature-level evidence matrix for exact gaps.
 
 ## B. Frontend architecture
 
@@ -94,6 +92,33 @@ module-specific styles, and fixture markers.
   market example and shares run details with M4.
 
 ## C. Completed module coverage and checks
+
+### University frontend QA checkpoint
+
+The evaluation panel requested increased UI font sizes. Shared CSS tokens now
+set body, controls, navigation and financial values to 16px, headings to
+28–32px for pages and 22px for sections, and chart/supporting text to 14px.
+Responsive wrapping, scrollable tables and navigation, drawer keyboard focus,
+chart tick spacing and contrast were corrected.
+
+- [University submission](university-ui-submission/README.md) and
+  [60-feature coverage matrix](ui-evidence/ALL_MODULES_COVERAGE.md).
+- [Screenshot index](ui-evidence/UNIVERSITY_SCREENSHOT_INDEX.md) and
+  [QA report](university-ui-submission/QA_REPORT.md) contain the actual current
+  outcomes, evidence limitations and previous-versus-updated typography.
+- Local Node 24.22.1 lint, typecheck, build and 109 unit tests passed. The
+  production scan excluded development previews. All 56 PostgreSQL tests
+  passed and the full local Chrome suite had 62 passes and one real-provider
+  fixture-mode skip. The three historical browser timeouts passed locally
+  after the responsive fixes. The final recapture passed 58 tests and refreshed 91 module images. Ten additional zoom captures bring the index to 101 PNGs.
+- Actual browser zoom was verified at 125% and 200% for 26 screen/modal checks
+  with no page-level horizontal overflow. Nine preview catalog links and exact
+  M6/M7 and M12/M11 links passed separate navigation checks.
+- M1–M3 continue using working USD application functionality and fixture-mode
+  captures. M4–M12 remain development-only previews. No API rules, database,
+  dependency or deployment changes were made. Do not start integration until
+  the owner assigns a separately approved task.
+
 
 | Area | Coverage and evidence |
 | --- | --- |
@@ -427,7 +452,7 @@ and [TRD](../IFMS_TRD_v1.0.docx) plus the relevant adapters and browser specs.
 
 | Phase | Approved features and frontend dependency |
 | --- | --- |
-| University UI/UX Documentation and Final Frontend QA | Audit all 12 modules and 60 feature IDs. Compile desktop/mobile captures and a feature-to-screenshot index. Use sanitized displays, mark synthetic evidence and preserve dated captures. |
+| University submission review | Review the [submission package](university-ui-submission/README.md), evidence gaps and known CI findings. Wait for a separately assigned task before backend integration or release. |
 
 ## F. Non-negotiable rules
 

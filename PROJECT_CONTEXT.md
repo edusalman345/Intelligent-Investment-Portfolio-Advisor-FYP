@@ -1,10 +1,13 @@
 # IIPA project context
 
 Snapshot verified 2026-12-17. The latest application checkpoint is
-`40cc87b69a25b5b5ba313997ba0c0c7a4d3b45c0` on `feature/frontend-foundation`.
+`1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.
 Phase 10 completed the M12 Intelligent Alerts Assistant development preview.
-All 12 modules have frontend design coverage, subject to final audit. The next
-phase is University UI/UX Documentation and Final Frontend QA. Read [AGENTS.md](AGENTS.md) and
+University UI/UX Documentation and Final Frontend QA is complete. Shared
+readable typography and responsive fixes are committed at the checkpoint above.
+The [university submission](docs/university-ui-submission/README.md) includes
+60 feature IDs, 101 current screenshots, the final QA report and evidence gaps.
+Await owner review and a separately assigned task before backend integration. Read [AGENTS.md](AGENTS.md) and
 [Frontend handoff](docs/FRONTEND_HANDOFF.md), then verify HEAD, the working tree,
 and [draft PR #4](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/4). Use the
 [session startup guide](docs/CODEX_START_HERE.md) in a fresh Codex session.
@@ -122,10 +125,12 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 
 ## Validation and limitations
 
-See the [M12 verification record](docs/FRONTEND_HANDOFF.md#m12-validation)
-for local outcomes and hosted checks. Production bundles exclude the M12
-preview. The next phase includes a cross-module audit of all 60 approved
-feature identifiers and their desktop/mobile evidence.
+See the [final QA report](docs/university-ui-submission/QA_REPORT.md) for
+verified typography, all 60 feature IDs, screenshot links and hosted checks.
+Local lint, typecheck, build, 109 unit tests, 56 database tests, 62 full browser
+tests (one real-provider skip), and 58 final capture tests passed. Actual zoom
+passed 26 checks at 125% and 200%. Production bundles exclude previews.
+Inherited dependency findings and analytics collection remain open.
 
 Branding, P1 lifecycle and subscription browser timeouts were already present
 at the M6 handoff, as were analytics collection failing on an OpenTelemetry

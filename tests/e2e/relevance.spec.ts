@@ -40,8 +40,9 @@ async function interceptSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null) {
 
 async function capture(page: Page, name: string) {
   if (process.env.IIPA_M7_SCREENSHOTS !== '1') return;
-  const dir = resolve('docs/ui-evidence/m7-relevance');
+  const dir = resolve(process.env.IIPA_SCREENSHOT_ROOT ?? 'docs/ui-evidence', 'm7-relevance');
   await mkdir(dir, { recursive: true });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: resolve(dir, name), fullPage: true, animations: 'disabled', timeout: 10000 });
 }
 
