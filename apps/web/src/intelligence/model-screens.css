@@ -26,7 +26,7 @@
 
 .ml-model-facts dt {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--font-caption);
 }
 
 .ml-model-facts dd {
@@ -36,5 +36,5 @@
 
 .ml-model-comparison-help {
   margin: 5px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--font-caption);
 }

@@ -198,7 +198,7 @@ export function VolatilityView({ window }: { window: VolatilityWindow | undefine
           legend: { display: false },
           tooltip: { callbacks: { label: item => percent(item.parsed.y ?? null) } },
         }, scales: {
-          x: { ticks: { maxTicksLimit: 5 } },
+          x: { ticks: { maxTicksLimit: 4, autoSkipPadding: 12, maxRotation: 0 } },
           y: { beginAtZero: true, ticks: { callback: value => percent(Number(value)) } },
         } }}/></div>
         <details className="risk-details"><summary>View volatility data table</summary>

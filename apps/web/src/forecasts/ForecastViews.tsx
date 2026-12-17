@@ -25,7 +25,7 @@ function PriceTimeline({ label, dates, datasets, currency }: {
         callbacks: { label: item => `${item.dataset.label} · ${money(String(item.parsed.y), currency)}` },
       } },
       scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 4, autoSkipPadding: 12, maxRotation: 0 } },
         y: { ticks: { callback: value => money(String(value), currency), maxTicksLimit: 6 } },
       },
     }}/>

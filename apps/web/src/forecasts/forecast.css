@@ -22,7 +22,7 @@
   padding: 8px 12px;
   color: var(--muted);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 600;
   text-decoration: none;
 }
@@ -68,7 +68,7 @@
 }
 
 .forecast-facts dt {
-  font-size: 13px;
+  font-size: var(--font-caption);
   font-weight: 600;
 }
 

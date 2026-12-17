@@ -33,7 +33,7 @@
 }
 
 .foundation-metric > dt {
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 600;
 }
 
@@ -47,7 +47,7 @@
 
 .foundation-metric > .foundation-metric-detail {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-weight: 400;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .foundation-chart details {
-  font-size: 13px;
+  font-size: var(--font-body);
   padding: 0 16px 16px;
 }
 
@@ -99,6 +99,6 @@
 
 .foundation-evidence p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
   margin-block-start: 4px;
 }

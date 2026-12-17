@@ -57,7 +57,7 @@
   resize: vertical;
 }
 .memory-card-header { justify-content: space-between; }
-.memory-meta { color: var(--muted); font-size: .875rem; }
+.memory-meta { color: var(--muted); font-size: var(--font-caption); }
 .memory-notes { white-space: pre-wrap; }
 .memory-error { color: #a12626; font-weight: 600; }
 .memory-timeline {

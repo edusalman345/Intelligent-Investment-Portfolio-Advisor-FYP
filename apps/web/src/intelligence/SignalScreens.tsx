@@ -190,7 +190,7 @@ function ActivityHistory({ signal }: { signal: Extract<Signal, { kind: 'trend' }
           labels: points.map(point => point.date),
           datasets: [{ label: signal.measure, data: points.map(point => point.value), borderColor: '#177b69', tension: 0, pointRadius: 2 }],
         }} options={{ responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: {
-          x: { ticks: { maxTicksLimit: 6 } }, y: { beginAtZero: true },
+          x: { ticks: { maxTicksLimit: 4, autoSkipPadding: 12, maxRotation: 0 } }, y: { beginAtZero: true },
         } }}/>
       </div>
       <details className="intelligence-chart-table"><summary>View activity data table</summary>

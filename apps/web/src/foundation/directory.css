@@ -1,11 +1,11 @@
 .module-group-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
 .module-group { padding: 22px; scroll-margin-top: 1rem; }
-.module-group > h2 { font-size: 1rem; margin-bottom: 14px; }
+.module-group > h2 { font-size: var(--font-section); margin-bottom: 14px; }
 .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
 .module-card { display: grid; align-content: start; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 14px; min-width: 0; }
-.module-card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
-.module-card h3 { color: var(--forest); font-size: .9rem; }
-.module-card details { font-size: .85rem; }
+.module-card-top { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.module-card h3 { color: var(--forest); font-size: var(--font-card); }
+.module-card details { font-size: var(--font-body); }
 .module-card summary { cursor: pointer; width: fit-content; }
 .module-card summary:focus-visible { outline: 3px solid #7cb9a8; outline-offset: 3px; }
 .module-features { list-style: disc; padding-left: 1.25rem; margin: 8px 0 0; line-height: 1.6; }

@@ -22,7 +22,7 @@
   color: var(--muted);
   border-radius: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-body);
   text-decoration: none;
 }
 
@@ -67,7 +67,7 @@
 
 .relevance-caption {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-weight: 600;
 }
 
@@ -122,7 +122,7 @@
 .relevance-cards h3,
 .relevance-panel-body h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-card);
 }
 
 .relevance-comparison,

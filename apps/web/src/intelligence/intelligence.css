@@ -1,5 +1,5 @@
 .intelligence-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-.intelligence-tab { padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--forest); font-weight: 600; font-size: .84rem; }
+.intelligence-tab { padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--forest); font-weight: 600; font-size: var(--font-body); }
 .intelligence-tab[aria-current='page'] { color: white; background: var(--forest); border-color: var(--forest); }
 .intelligence-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; margin-bottom: 20px; }
 .intelligence-filters, .intelligence-detail { padding: 0 20px 18px; }
@@ -8,8 +8,8 @@
 .intelligence-inspect[aria-pressed='true'], .intelligence-inspect:hover { text-decoration: underline; }
 .intelligence-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 12px; margin: 0 0 10px; }
 .intelligence-facts > div { border-top: 1px solid var(--border); padding-top: 8px; }
-.intelligence-facts dt { font-size: .78rem; color: var(--muted); }
-.intelligence-facts dd { margin: 3px 0 0; font-weight: 600; font-size: .9rem; }
+.intelligence-facts dt { font-size: var(--font-caption); color: var(--muted); }
+.intelligence-facts dd { margin: 3px 0 0; font-weight: 600; font-size: var(--font-body); }
 .intelligence-evidence { list-style: none; margin: 0; padding: 0 20px 18px; }
 .intelligence-evidence li { display: grid; gap: 6px; padding: 8px 0; }
 .intelligence-evidence small { color: var(--muted); }

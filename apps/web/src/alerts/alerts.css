@@ -39,7 +39,7 @@
   border-radius: 6px;
   color: #496159;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-body);
 }
 .alerts-tabs a:is(:hover, [aria-current="page"]) { background: #e7f1ec; color: var(--forest); }
 
@@ -52,8 +52,8 @@
   color: var(--forest);
 }
 .alerts-summary strong { font-size: 18px; }
-.alerts-summary p, .alerts-meta { color: #52675e; font-size: .84rem; }
-.alerts-method { color: #40584d; font-size: .9rem; }
+.alerts-summary p, .alerts-meta { color: #52675e; font-size: var(--font-body); }
+.alerts-method { color: #40584d; font-size: var(--font-body); }
 .alerts-list { list-style: none; margin: 0; padding: 0; }
 
 .alerts-card {
@@ -63,7 +63,7 @@
 }
 .alerts-card[data-alert-status="unread"] { border-inline-start: 4px solid #437768; }
 .alerts-card-head { align-items: flex-start; justify-content: space-between; }
-.alerts-card h2 .text-link { font-size: 16px; margin-top: 2px; }
+.alerts-card h2 .text-link { font-size: var(--font-card); margin-top: 2px; }
 .alerts-target-kind { text-transform: capitalize; }
 
 .alerts-rationale {
@@ -85,7 +85,7 @@
   border-radius: 6px;
   padding: 9px 12px;
 }
-.alerts-facts dt { font-size: .81rem; color: #52675e; font-weight: 600; }
+.alerts-facts dt { font-size: var(--font-caption); color: #52675e; font-weight: 600; }
 .alerts-facts dd { margin: 2px 0 0; }
 .alerts-findings { list-style: disc; margin: 0; padding: 16px 28px 20px 42px; }
 .alerts-factors { list-style: disc; margin: 0; padding-inline-start: 22px; }
@@ -102,7 +102,7 @@
   align-items: start;
 }
 .alerts-prompts { display: grid; gap: 8px; }
-.alerts-prompts h3 { font-size: .9rem; color: var(--forest); }
+.alerts-prompts h3 { font-size: var(--font-card); color: var(--forest); }
 .alerts-prompts button { justify-content: flex-start; text-align: start; white-space: normal; }
 .alerts-messages {
   max-block-size: 32rem;
@@ -122,7 +122,7 @@
   border-radius: 7px;
   background: #fff;
 }
-.alerts-message strong { font-size: .81rem; color: var(--forest); }
+.alerts-message strong { font-size: var(--font-body); color: var(--forest); }
 .alerts-question { justify-self: end; background: #e5f0e9; }
 .alerts-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 

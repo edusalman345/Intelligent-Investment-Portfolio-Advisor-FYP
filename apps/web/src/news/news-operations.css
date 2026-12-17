@@ -48,7 +48,7 @@
 
 .news-operations-sources p {
   margin-block-start: 6px;
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 
 .news-operations-submit {
