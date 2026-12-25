@@ -11,7 +11,7 @@ synthetic workbook validation and rollback. PR #5's ignore rule is included.
 No M3 routes, frontend, quote, valuation, authentication or model changes.
 
 Local Node 24.22.1 lint, typecheck, 109 unit tests and build passed. PostgreSQL
-16.15 fresh/repeat migrations, 56 application integration tests, 22 synthetic
+16.15 fresh/repeat migrations, 56 application integration tests, 23 synthetic
 Python tests and 10 archive tests passed. The two-release demo restored the
 original version and disabled display. Only fresh throwaway clusters were used.
 Independent review passed after correcting ownership, isolation, mapping and
@@ -19,7 +19,10 @@ locking safeguards. npm audit still failed (1 moderate, 5 high, 2 critical).
 Recheck hosted CI and the known analytics collection failure at the task head.
 Next action is owner and independent SQL/security review of the draft. Keep
 official data, persistent databases, deployment and merges out of scope.
-The implementation is pending commit at this handoff. Verify Git before resuming.
+Implementation b11021a is in [draft PR #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6).
+Its initial Linux run found a platform-dependent ZIP creator byte. The follow-up
+pins that metadata and tests Unix defaults against the same fixture digests.
+Verify the follow-up HEAD and CI on resumption.
 
 ## Earlier frontend checkpoint
 

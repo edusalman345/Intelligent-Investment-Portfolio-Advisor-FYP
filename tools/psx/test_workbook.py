@@ -61,6 +61,20 @@ class WorkbookTests(unittest.TestCase):
         self.assertEqual(stock[11]["reported_volume"], 25)
         self.assertIn("POSITIVE_VOLUME_INCOMPLETE", stock[11]["quality_flags"])
 
+    def test_fixture_hashes_ignore_os_zip_defaults(self):
+        from unittest.mock import patch
+
+        def unix_info(name):
+            from zipfile import ZipInfo
+            info = ZipInfo(name)
+            info.create_system = 3
+            return info
+
+        with patch.object(synthetic, "ZipInfo", side_effect=unix_info):
+            synthetic.generate(self.base / "unix")
+        for name in synthetic.FILES.values():
+            self.assertEqual((self.base / name).read_bytes(), (self.base / "unix" / name).read_bytes())
+
     def test_index_order_and_value(self):
         indices = list(workbook.rows(self.base / "indices.xlsx", "INDICES"))
         self.assertEqual([r["series_code"] for r in indices], ["KSE100", "KSEALL"])

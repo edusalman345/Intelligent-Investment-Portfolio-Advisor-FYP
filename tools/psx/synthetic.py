@@ -66,7 +66,10 @@ def _write(path, sheets):
     # ZipInfo fixes timestamps. Stored entries avoid compressor-version drift.
     with ZipFile(path, "x") as archive:
         def put(name, content):
-            archive.writestr(ZipInfo(name), content.encode("utf-8"))
+            info = ZipInfo(name)
+            # Canonical ZIP creator byte. Python defaults to 3 on Linux and 0 on Windows.
+            info.create_system = 0
+            archive.writestr(info, content.encode("utf-8"))
 
         parts = []
         links = []
