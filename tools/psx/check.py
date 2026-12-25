@@ -1,0 +1,96 @@
+"""Start a fresh private test cluster. No existing database URL or PG settings are used."""
+import argparse
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import uuid
+
+import psycopg
+from psycopg import sql
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+
+
+def run(*args, **kwargs):
+    subprocess.run(args, check=True, cwd=ROOT, **kwargs)
+
+
+def exercise(port, token, args):
+    name = f"psx_{token}_test"
+    admin = dict(host="127.0.0.1", port=port, user="c1_owner",
+                 password=os.environ["PSX_TEST_OWNER"], autocommit=True)
+    with psycopg.connect(dbname="postgres", **admin) as c:
+        if c.execute("SHOW cluster_name").fetchone()[0] != "c1_" + token:
+            raise SystemExit("Unexpected PostgreSQL cluster")
+        for role in ("app", "reader", "reviewer", "importer"):
+            password = secrets.token_hex(24)
+            os.environ["PSX_TEST_" + role.upper()] = password
+            c.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier("psx_" + role)))
+            c.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT PASSWORD {} IN ROLE {}").format(
+                sql.Identifier("c1_" + role), sql.Literal(password), sql.Identifier("psx_" + role)))
+        c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        if args.app:
+            c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name.replace("psx_", "app_"))))
+    url = f"postgresql://c1_owner@127.0.0.1:{port}/{name}"
+    env = dict(os.environ, NODE_ENV="test", DATABASE_URL=url, PGPASSWORD=admin["password"])
+    for _ in range(2):
+        run("node", "--import", "tsx", "services/api/src/db/migrate.ts", env=env)
+    with psycopg.connect(dbname=name, **admin) as c:
+        c.execute((HERE / "grants.sql").read_text(encoding="utf8"))
+        c.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO psx_app")
+        c.execute("GRANT INSERT, UPDATE ON assets,data_sources,market_price_bars,market_quotes TO psx_app")
+        c.execute("GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO psx_app")
+    if args.app:
+        env.pop("DATABASE_URL")
+        env["TEST_DATABASE_URL"] = url.replace("/psx_", "/app_")
+        run(shutil.which("npm.cmd" if os.name == "nt" else "npm"), "run", "test:db", env=env)
+    if args.demo:
+        run(sys.executable, HERE / "demo.py")
+    else:
+        run(sys.executable, "-m", "unittest", "discover", "-v", "-s", HERE)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app", action="store_true", help="Also run existing integration suite in a separate DB")
+    parser.add_argument("--demo", action="store_true", help="Run the synthetic lifecycle example")
+    args = parser.parse_args()
+    if not subprocess.check_output(["node", "-v"]).startswith(b"v24."):
+        raise SystemExit("Use Node 24")
+    for key in list(os.environ):
+        if key.startswith(("PG", "PSX_TEST_")) or key in ("DATABASE_URL", "TEST_DATABASE_URL"):
+            del os.environ[key]
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    if port < 10240:
+        raise SystemExit("Unexpected ephemeral port")
+    token = uuid.uuid4().hex
+    password = secrets.token_hex(24)
+    os.environ.update(PSX_TEST_OWNER=password, PSX_TEST_TOKEN=token, PSX_TEST_PORT=str(port))
+    with tempfile.TemporaryDirectory(prefix="c1_" + token) as folder:
+        data = Path(folder) / "cluster"
+        with tempfile.NamedTemporaryFile(dir=folder, delete_on_close=False) as pw:
+            pw.write((password + "\n").encode())
+            pw.close()
+            run("initdb", "-U", "c1_owner", "-D", data, "--auth=scram-sha-256",
+                "--pwfile=" + pw.name, "--encoding=UTF8", "--locale=C", stdout=subprocess.DEVNULL)
+        options = (f"-h 127.0.0.1 -p {port} -c cluster_name=c1_{token} "
+                   "-c log_min_error_statement=panic -c log_parameter_max_length_on_error=0")
+        if os.name != "nt":
+            options += f" -k {folder}"
+        run("pg_ctl", "-D", data, "-l", Path(folder) / "postgres.log", "-o", options, "-w", "start")
+        try:
+            exercise(port, token, args)
+        finally:
+            run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop")
+
+
+if __name__ == "__main__":
+    main()

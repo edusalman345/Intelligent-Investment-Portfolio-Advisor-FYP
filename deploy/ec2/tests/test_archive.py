@@ -26,6 +26,14 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertFalse(release.allowed(name))
 
+    def test_psx_import_tools_and_inputs_excluded(self):
+        for name in ("private-data/psx/sample.xlsx", "tools/psx/grants.sql",
+                     "tools/psx/synthetic.py", "tools/psx/stock.xlsx",
+                     "apps/web/public/indices.xlsx", "services/api/dist/stock.csv"):
+            with self.subTest(name=name):
+                self.assertFalse(release.allowed(name))
+        self.assertTrue(release.allowed("database/migrations/004_psx_history.sql"))
+
     def test_names_only_environment_template(self):
         release.safe_content("deploy/ec2/production.env.example", b"# Private configuration stays outside package\nGOOGLE_CLIENT_SECRET=\n")
         with self.assertRaises(ValueError):

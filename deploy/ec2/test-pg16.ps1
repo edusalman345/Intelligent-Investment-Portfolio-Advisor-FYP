@@ -39,8 +39,8 @@ try {
   & node --import tsx services/api/src/db/migrate.ts
   if ($LASTEXITCODE -ne 0) { throw 'Repeated PostgreSQL 16 migrations failed.' }
   $schema = & (Join-Path $PostgresBin 'psql.exe') -X -h 127.0.0.1 -p $Port -U iipa_test -d iipa_pg16_test -Atc "SELECT (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE') || ':' || (SELECT count(*) FROM schema_migrations) || ':' || (SELECT count(*) FROM subscription_plans WHERE (code='free' AND price_monthly=0 AND status='active') OR (code='pro' AND price_monthly IS NULL AND status='coming_soon'));"
-  if ($LASTEXITCODE -ne 0 -or $schema -ne '23:2:2') { throw 'Unexpected PostgreSQL 16 migration/catalog schema.' }
-  Write-Output 'PASS PostgreSQL 16 fresh/repeated migrations: 23 tables, 2 ledger records, 2 expected plans.'
+  if ($LASTEXITCODE -ne 0 -or $schema -ne '23:3:2') { throw 'Unexpected PostgreSQL 16 migration/catalog schema.' }
+  Write-Output 'PASS PostgreSQL 16 fresh/repeated migrations: 23 public tables, 3 ledger records, 2 expected plans.'
   if (-not $MarketSnapshot) { $MarketSnapshot = Join-Path $repoRoot '.tmp/deploy-public-market.json' }
   if (-not (Test-Path -LiteralPath $MarketSnapshot)) { throw 'Supply the validated public market-data archive with -MarketSnapshot.' }
   # Import a public provider recording twice into this disposable database only.

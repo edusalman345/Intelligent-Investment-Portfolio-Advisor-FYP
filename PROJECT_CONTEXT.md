@@ -1,5 +1,28 @@
 # IIPA project context
 
+## Phase C.1 synthetic database foundation ? 2026-12-26
+
+Task branch `feature/psx-historical-foundation` in `.tmp/psx-c1`, based on
+`042ed02a9ac2b60a87eb1860bb6e4a969e9577ed`. Compare this base with HEAD at startup.
+The [C.1 runbook](docs/PSX_SYNTHETIC_FOUNDATION.md) supersedes older setup guidance
+for this branch. It covers migration 004, tools/psx, disposable SCRAM roles,
+synthetic workbook validation and rollback. PR #5's ignore rule is included.
+003 stays reserved in the separate unfinished checkout. Do not run its migrator.
+No M3 routes, frontend, quote, valuation, authentication or model changes.
+
+Local Node 24.22.1 lint, typecheck, 109 unit tests and build passed. PostgreSQL
+16.15 fresh/repeat migrations, 56 application integration tests, 22 synthetic
+Python tests and 10 archive tests passed. The two-release demo restored the
+original version and disabled display. Only fresh throwaway clusters were used.
+Independent review passed after correcting ownership, isolation, mapping and
+locking safeguards. npm audit still failed (1 moderate, 5 high, 2 critical).
+Recheck hosted CI and the known analytics collection failure at the task head.
+Next action is owner and independent SQL/security review of the draft. Keep
+official data, persistent databases, deployment and merges out of scope.
+The implementation is pending commit at this handoff. Verify Git before resuming.
+
+## Earlier frontend checkpoint
+
 Snapshot verified 2026-12-17. The latest application checkpoint is
 `1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.
 Phase 10 completed the M12 Intelligent Alerts Assistant development preview.
