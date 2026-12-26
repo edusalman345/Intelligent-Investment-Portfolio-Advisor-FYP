@@ -1,19 +1,23 @@
 # IIPA project context
 
-## CI maintenance | 2026-12-26
+## C.3 preparation complete | 2026-12-26
 
-Resume in `.tmp/ci-maint` on `chore/ci-dependency-remediation` from
-`042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` (feature/frontend-foundation).
-Check the draft PR by head branch and verify CI against the latest SHA.
-The [npm inventory](docs/CI_NPM_AUDIT.md) covers root/web manifests and lock.
-[Analytics validation](docs/CI_ANALYTICS.md) covers the Python pins. Local
-Node 24 clean install, lint, typecheck, 109 tests, build and audit passed.
-Python 3.13 pytest with warnings as errors, Ruff, dependency checks, audit
-and wheel passed. No schema, UI, CI policy or deployment changes.
-Keep the history worktree independent. Obtain reviews and owner approval
-before any integration. Revalidate dependent branches on their combined base.
+Resume in `.tmp/psx-c1` at `3051611` on `feature/psx-historical-foundation`.
+Compare base `042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` with HEAD.
+[Phase C.3](docs/PSX_C3_PREPARATION.md) added migration 005, inactive
+identity controls, restricted provisioning and synthetic intake rehearsal.
+[Prior scale evidence](docs/PSX_SCALE_VALIDATION.md) remains at `05d0afc`.
+Only disposable databases were used.
 
-## Earlier frontend handoff
+**Next task pending authorization.** Review the integration order for
+drafts #4 through #7 using the [verified PR snapshot](docs/PSX_INTEGRATION_HANDOFF.md).
+Maintenance #7 at `b101611` passed CI independently. History #6 still fails
+the inherited audit and analytics checks. Human SQL/security review and
+written data rights remain open. No official file access, persistent DB,
+merge or deployment. This local checkpoint changes only this file,
+[the startup guide](docs/CODEX_START_HERE.md) and the PSX handoff.
+
+## Earlier frontend checkpoint
 
 Snapshot verified 2026-12-17. The latest application checkpoint is
 `1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.

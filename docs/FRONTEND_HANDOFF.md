@@ -1,5 +1,12 @@
 # IIPA frontend handoff
 
+**2026-12-26 ? Phase C.1 task branch.** The standalone
+[synthetic historical foundation](PSX_SYNTHETIC_FOUNDATION.md) is based on the
+frontend checkpoint at `042ed02`. It adds no UI routes or real market data.
+Keep generic USD routes and development previews isolated. Do not initialize
+historical assets through provider refresh or use them as current quotes.
+The following frontend checkpoint remains specific to PR #4.
+
 Verified 2026-12-17. Start with the [compact session guide](CODEX_START_HERE.md)
 and [project context](../PROJECT_CONTEXT.md). This document records the university frontend QA checkpoint and the boundaries for future work.
 
