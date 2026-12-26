@@ -1,18 +1,21 @@
 # PSX integration handoff
 
-**2026-12-26 | ACTION_REQUIRED | Phase C.2, synthetic only.**
+**2026-12-26 | ACTION_REQUIRED | C.3 preparation only**
 
 ## Resume here
 
-Read the [scale validation report](PSX_SCALE_VALIDATION.md) and
-[runbook](PSX_SYNTHETIC_FOUNDATION.md). Work only in `.tmp/psx-c1`. Compare
-`042ed02..HEAD`, inspect all local changes and verify the current head, CI
-and reviews of [draft PR #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6).
-The four pending C.1 documentation changes were incorporated in this handoff.
-The owner authorized synthetic scale tests and disposable migration compatibility
-only. Independent human SQL/security and owner review remain open. Keep inherited
-audit and analytics repairs separate. No C.3, official processing, existing
-database connections, deployment or merge.
+Use the [C.3 report and gates](PSX_C3_PREPARATION.md). Compare
+`042ed02..HEAD` in `.tmp/psx-c1` and inspect local edits. Recheck
+[draft #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6)
+and [independent maintenance #7](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/7).
+The separate maintenance changes are absent from the historical branch.
+Do not repeat scale tests unless changes invalidate the recorded measurements.
+No persistent DB, official access, merge or deployment. Human approval remains open.
+
+## Earlier C.1 and C.2 evidence
+
+The [scale report](PSX_SCALE_VALIDATION.md) at `05d0afc` and the material
+below predate additive 005. Use C.3 for current migration and role decisions.
 
 ## Repository snapshot before handoff edits
 

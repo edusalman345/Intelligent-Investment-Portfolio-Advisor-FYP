@@ -1,6 +1,7 @@
 """Stream the approved synthetic worksheet layouts, retaining exceptional cell states."""
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 import re
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
@@ -200,10 +201,11 @@ def _sheet(stream, sheet, headers, strings, epoch1904):
     _require(last > 1)
 
 
-def rows(path: Path, role: str):
+def rows(path: Path | bytes, role: str):
     """Read only caller-authenticated synthetic inputs. No archive extraction."""
-    _require(role in HEADERS and path.stat().st_size <= 64 * 1024**2)
-    with ZipFile(path) as book:
+    size = len(path) if isinstance(path, bytes) else path.stat().st_size
+    _require(role in HEADERS and size <= 64 * 1024**2)
+    with ZipFile(BytesIO(path) if isinstance(path, bytes) else path) as book:
         paths, strings, epoch = _structure(book, role)
         for (sheet, headers), part in zip(HEADERS[role].items(), paths, strict=True):
             with book.open(part) as stream:

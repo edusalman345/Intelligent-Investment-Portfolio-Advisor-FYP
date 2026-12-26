@@ -34,20 +34,38 @@ def exercise(port, token, args):
             c.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier("psx_" + role)))
             c.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT PASSWORD {} IN ROLE {}").format(
                 sql.Identifier("c1_" + role), sql.Literal(password), sql.Identifier("psx_" + role)))
-        c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        database = sql.Identifier(name)
+        migration_password = secrets.token_hex(24)
+        c.execute("CREATE ROLE psx_custodian NOLOGIN")
+        c.execute(sql.SQL("CREATE ROLE c1_migrator LOGIN PASSWORD {}").format(
+            sql.Literal(migration_password)))
+        c.execute(sql.SQL("CREATE DATABASE {} OWNER psx_custodian").format(database))
+        c.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(database))
+        c.execute(sql.SQL("GRANT CREATE, CONNECT ON DATABASE {} TO c1_migrator").format(database))
+        c.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO c1_app,c1_reader,c1_importer,c1_reviewer")
+                  .format(database))
+        c.execute(sql.SQL("GRANT TEMP ON DATABASE {} TO psx_importer").format(database))
         if args.app:
             c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name.replace("psx_", "app_"))))
     url = f"postgresql://c1_owner@127.0.0.1:{port}/{name}"
-    env = dict(os.environ, NODE_ENV="test", DATABASE_URL=url, PGPASSWORD=admin["password"])
+    with psycopg.connect(dbname=name, **admin) as c:
+        c.execute("GRANT CREATE ON SCHEMA public TO c1_migrator")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PSX_TEST_")}
+    env.update(NODE_ENV="test", DATABASE_URL=url.replace("c1_owner@", "c1_migrator@"),
+               PGPASSWORD=migration_password)
     for _ in range(2):
         run("node", "--import", "tsx", "services/api/src/db/migrate.ts", env=env)
     with psycopg.connect(dbname=name, **admin) as c:
+        c.execute("ALTER ROLE c1_migrator NOLOGIN PASSWORD NULL")
+        c.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM c1_migrator").format(database))
+        c.execute("REVOKE CREATE ON SCHEMA public FROM c1_migrator")
         c.execute((HERE / "grants.sql").read_text(encoding="utf8"))
         c.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO psx_app")
         c.execute("GRANT INSERT, UPDATE ON assets,data_sources,market_price_bars,market_quotes TO psx_app")
         c.execute("GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO psx_app")
     if args.app:
         env.pop("DATABASE_URL")
+        env["PGPASSWORD"] = admin["password"]
         env["TEST_DATABASE_URL"] = url.replace("/psx_", "/app_")
         run(shutil.which("npm.cmd" if os.name == "nt" else "npm"), "run", "test:db", env=env)
     if args.scale:

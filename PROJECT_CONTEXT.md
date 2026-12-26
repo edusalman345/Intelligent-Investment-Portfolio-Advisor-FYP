@@ -1,18 +1,21 @@
 # IIPA project context
 
-## Phase C.2 synthetic scale validation | 2026-12-26
+## Phase C.3 preparation | 2026-12-26
 
 **ACTION_REQUIRED.** Resume in `.tmp/psx-c1` on `feature/psx-historical-foundation`.
-Read the [handoff](docs/PSX_INTEGRATION_HANDOFF.md) and
-[scale report](docs/PSX_SCALE_VALIDATION.md). Compare base
-`042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` with HEAD, inspect local changes
-and verify [draft PR #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6)
-and latest CI. C.2 implementation `07540db` follows `c7156a0`.
-The synthetic importer now allocates extra digest sets only on conflict.
-No application, schema or persistent database changes. Keep proposed 003
-separate due to active seed conflicts. Await database/security review, rights
-decisions and explicit next-phase authorization. No C.3, official processing,
-merge or deployment. Preserve both other checkouts and the ignored checkpoint.
+Compare base `042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` with HEAD. C.2
+checkpoint `05d0afc` remains the [scale baseline](docs/PSX_SCALE_VALIDATION.md).
+Read the [C.3 report](docs/PSX_C3_PREPARATION.md) and
+[handoff](docs/PSX_INTEGRATION_HANDOFF.md). Check the actual head and CI
+of [draft #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6).
+Additive 005, intake rehearsal, provisioning, role and lifecycle tests passed
+in disposable clusters only. No official mode or persistent database.
+Maintenance is isolated at `.tmp/ci-maint` on `chore/ci-dependency-remediation`,
+[draft #7](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/7),
+implementation `b101611`. It is absent from #6. Await human SQL/security
+review, approval of integration order and written rights. Preserve the primary
+checkout, original 003, frontend worktree and ignored checkpoint. Stop before
+official file access, persistent migrations, merge or deployment.
 
 ## Earlier frontend checkpoint
 

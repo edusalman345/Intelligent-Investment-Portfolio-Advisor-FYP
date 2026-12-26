@@ -10,6 +10,13 @@ for a separately authorized phase. Its figures must never drive synthetic result
 
 [Current checkpoint and approval gates](PSX_INTEGRATION_HANDOFF.md)
 
+## Current C.3 boundary
+
+See [C.3 intake and provisioning](PSX_C3_PREPARATION.md). The current
+migrations are 001, 002, 004 and 005. The synthetic harness uses a NOLOGIN
+database custodian and separate temporary migrator. The C.1 descriptions
+below record the original design. Official inputs remain disabled.
+
 ## C.2 scale exercise
 
 After setup below, run `.venv/Scripts/python.exe tools/psx/check.py --scale`
@@ -81,7 +88,7 @@ does not constitute permission for academic use of official records.
 ## Migration and access model
 
 Base 042ed02 includes the completed UI. The private-data exclusion matches draft
-PR #5. The migrations in this branch are 001, 002 and 004. The root checkout's
+PR #5. C.1 originally included 001, 002 and 004. C.3 adds 005. The root checkout's
 untracked 003 is deliberately absent. It changes USD-only checks and inserts active
 pilot identities, which are unnecessary and unsafe for this isolated exercise.
 004 has no dependency on 003. Reconcile proposed numbers for news, ML, events and

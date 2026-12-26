@@ -1,9 +1,9 @@
 # Start here in a fresh Codex session
 
-## Active checkpoint | Phase C.2
+## Active checkpoint | Phase C.3 preparation
 
-Read the [synthetic scale report](PSX_SCALE_VALIDATION.md) before planning
-further testing. Stop at the C.2 boundary pending a new assignment.
+Read the [C.3 report](PSX_C3_PREPARATION.md). Official intake is locked.
+Keep maintenance in the separate sibling worktree `.tmp/ci-maint`.
 
 From the primary checkout enter `.tmp/psx-c1`. Read [AGENTS.md](../AGENTS.md),
 [project context](../PROJECT_CONTEXT.md), the [PSX handoff](PSX_INTEGRATION_HANDOFF.md)

@@ -33,6 +33,7 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertFalse(release.allowed(name))
         self.assertTrue(release.allowed("database/migrations/004_psx_history.sql"))
+        self.assertTrue(release.allowed("database/migrations/005_psx_lifecycle.sql"))
 
     def test_names_only_environment_template(self):
         release.safe_content("deploy/ec2/production.env.example", b"# Private configuration stays outside package\nGOOGLE_CLIENT_SECRET=\n")

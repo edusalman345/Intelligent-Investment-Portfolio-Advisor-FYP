@@ -15,6 +15,18 @@ BEGIN
     RAISE EXCEPTION 'Disposable PSX owner connection required';
   END IF;
 
+  IF EXISTS (SELECT FROM pg_database d JOIN pg_roles r ON d.datdba=r.oid
+             WHERE d.datname=current_database() AND (r.rolname<>'psx_custodian' OR r.rolcanlogin))
+      OR NOT EXISTS (SELECT FROM pg_roles WHERE rolname='c1_migrator'
+                     AND NOT (rolcanlogin OR rolsuper OR rolbypassrls))
+      OR EXISTS (SELECT FROM pg_class WHERE relnamespace='psx_private'::regnamespace
+                 AND relkind IN ('r','v') AND relowner<>'c1_migrator'::regrole)
+      OR EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace
+                 AND relname IN ('assets','market_quotes','market_price_bars','data_sources',
+                                 'ingestion_runs','data_quality_issues') AND NOT relrowsecurity)
+      THEN RAISE EXCEPTION 'Unsafe database owner, migration principal or RLS';
+  END IF;
+
   -- Only the four isolated login -> NOLOGIN memberships from check.py are safe.
   -- Reject additional direct edges, including NOINHERIT paths usable via SET ROLE.
   FOREACH label IN ARRAY ARRAY['app','importer','reviewer','reader'] LOOP
@@ -42,6 +54,38 @@ BEGIN
           AND refobjid=principal AND deptype='o'
           AND dbid=(SELECT oid FROM pg_database WHERE datname=current_database()))
         THEN RAISE EXCEPTION 'Unsafe PSX owner or role attributes';
+      END IF;
+      -- Re-provisioning must reject inherited or direct privileges outside
+      -- the same allowlist we install below, including column-only grants.
+      IF label IN ('reader','importer') AND (
+          EXISTS (SELECT FROM pg_proc p WHERE p.pronamespace='psx_private'::regnamespace
+            AND has_function_privilege(principal,p.oid,'EXECUTE')
+            AND NOT (label='importer' AND p.oid IN (
+              'psx_private.start_import(text)'::regprocedure,
+              'psx_private.reconcile(uuid)'::regprocedure)))
+          OR EXISTS (
+            SELECT FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid
+            WHERE c.relnamespace='psx_private'::regnamespace
+              AND c.relkind IN ('r','v') AND a.attnum>0 AND NOT a.attisdropped AND (
+                has_table_privilege(principal,c.oid,'DELETE,TRUNCATE,TRIGGER')
+                OR has_column_privilege(principal,c.oid,a.attnum,'UPDATE,REFERENCES')
+                OR (has_column_privilege(principal,c.oid,a.attnum,'INSERT') AND NOT (
+                  label='importer' AND (c.relname='dataset_files'
+                    OR (c.relname='historical_observations' AND a.attname IN (
+                      'release_id','file_id','worksheet_name','source_row','series_code',
+                      'source_identifier','identifier_cell_type','trading_date','reported_open',
+                      'reported_high','reported_low','reported_close','reported_volume',
+                      'reported_value','cell_metadata','structure_class','quality_flags')))))
+                OR (has_column_privilege(principal,c.oid,a.attnum,'SELECT') AND NOT (
+                  (label='reader' AND c.relname IN ('history','discoverable'))
+                  OR (label='importer' AND (
+                    (c.relname='dataset_releases' AND a.attname IN
+                      ('source_id','fingerprint','state','reconciliation','run_id'))
+                    OR (c.relname='dataset_files' AND a.attname IN ('id','release_id','file_role','sha256'))
+                    OR (c.relname='historical_observations' AND a.attname IN
+                      ('release_id','structure_class','quality_flags'))))))
+              ))
+        ) THEN RAISE EXCEPTION 'Unsafe review or raw access';
       END IF;
       IF label='app' AND (
           has_schema_privilege(principal,'psx_private','USAGE')
@@ -78,8 +122,9 @@ BEGIN
     psx_private.map_asset(uuid,text,text,date,date,uuid,text),
     psx_private.review_field(uuid,text,text,date,date,text,text),
     psx_private.approve(uuid,text,timestamptz),psx_private.promote(uuid),
+    psx_private.approve_discovery(uuid,text),
     psx_private.switch_release(uuid,uuid),psx_private.revoke_release(uuid)
     TO psx_reviewer;
 
-  GRANT SELECT ON psx_private.history TO psx_reader;
+  GRANT SELECT ON psx_private.history,psx_private.discoverable TO psx_reader;
 END $provision$;
