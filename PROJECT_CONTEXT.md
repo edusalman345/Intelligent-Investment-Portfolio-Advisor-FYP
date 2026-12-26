@@ -1,5 +1,24 @@
 # IIPA project context
 
+## Phase C.3 preparation | 2026-12-26
+
+**ACTION_REQUIRED.** Resume in `.tmp/psx-c1` on `feature/psx-historical-foundation`.
+Compare base `042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` with HEAD. C.2
+checkpoint `05d0afc` remains the [scale baseline](docs/PSX_SCALE_VALIDATION.md).
+Read the [C.3 report](docs/PSX_C3_PREPARATION.md) and
+[handoff](docs/PSX_INTEGRATION_HANDOFF.md). Check the actual head and CI
+of [draft #6](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/6).
+Additive 005, intake rehearsal, provisioning, role and lifecycle tests passed
+in disposable clusters only. No official mode or persistent database.
+Maintenance is isolated at `.tmp/ci-maint` on `chore/ci-dependency-remediation`,
+[draft #7](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/7),
+implementation `b101611`. It is absent from #6. Await human SQL/security
+review, approval of integration order and written rights. Preserve the primary
+checkout, original 003, frontend worktree and ignored checkpoint. Stop before
+official file access, persistent migrations, merge or deployment.
+
+## Earlier frontend checkpoint
+
 Snapshot verified 2026-12-17. The latest application checkpoint is
 `1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.
 Phase 10 completed the M12 Intelligent Alerts Assistant development preview.
