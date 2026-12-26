@@ -1,5 +1,20 @@
 # IIPA project context
 
+## CI maintenance | 2026-12-26
+
+Resume in `.tmp/ci-maint` on `chore/ci-dependency-remediation` from
+`042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` (feature/frontend-foundation).
+Check the draft PR by head branch and verify CI against the latest SHA.
+The [npm inventory](docs/CI_NPM_AUDIT.md) covers root/web manifests and lock.
+[Analytics validation](docs/CI_ANALYTICS.md) covers the Python pins. Local
+Node 24 clean install, lint, typecheck, 109 tests, build and audit passed.
+Python 3.13 pytest with warnings as errors, Ruff, dependency checks, audit
+and wheel passed. No schema, UI, CI policy or deployment changes.
+Keep the history worktree independent. Obtain reviews and owner approval
+before any integration. Revalidate dependent branches on their combined base.
+
+## Earlier frontend handoff
+
 Snapshot verified 2026-12-17. The latest application checkpoint is
 `1a4fac492a61aabc7c85a49e22365184ac88582e` on `feature/frontend-foundation`.
 Phase 10 completed the M12 Intelligent Alerts Assistant development preview.

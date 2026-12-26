@@ -9,7 +9,7 @@ description = "P1 architectural health foundation for the IFMS analytics service
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "fastapi==0.143.0",
+    "fastapi==0.165.2",
     "uvicorn==0.54.0",
 ]
 
@@ -21,7 +21,7 @@ dev = [
     "pip-audit==2.10.1",
     # Patched development HTTP trust store and tooling lock dependency.
     "certifi==2026.10.19",
-    "filelock==4.2.1",
+    "filelock==4.3.0",
 ]
 
 [tool.hatch.build.targets.wheel]
