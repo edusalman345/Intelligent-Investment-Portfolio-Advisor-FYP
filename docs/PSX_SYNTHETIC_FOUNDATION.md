@@ -8,6 +8,21 @@ locations, credentials or workbook copies belong in Git, logs, CI artifacts or a
 release. The private Phase A.1 reconciliation report remains the acceptance baseline
 for a separately authorized phase. Its figures must never drive synthetic results.
 
+[Current checkpoint and approval gates](PSX_INTEGRATION_HANDOFF.md)
+
+## C.2 scale exercise
+
+After setup below, run `.venv/Scripts/python.exe tools/psx/check.py --scale`
+from the task tree. Allow several GiB of temporary space for the isolated
+cluster, WAL and generated pair. This opt-in test uses compressed generated
+sheets with pinned digests. Compressor differences may cause rejection.
+Use the tested runtime in the [scale report](PSX_SCALE_VALIDATION.md).
+The normal CLI continues to accept only the two small synthetic revisions.
+Scale measurements include a dry parse, committed COPY and verified repeat.
+The simulated review maps one stock and both indices. Only the stock has
+full candle semantics. The test switches display off, restores it and revokes
+authorization before the runner disposes of its cluster.
+
 ## Run locally
 
 Use Node 24, Python 3.13 and PostgreSQL 16+ with initdb and pg_ctl on PATH. Use a
@@ -34,7 +49,8 @@ migrator twice and applies tools/psx/grants.sql only in the synthetic database.
 The --app option runs npm run test:db against another new database. The harness
 stops its own server and disposes of its temporary cluster on exit. Do not pass
 existing connection strings or run the application migration/demo commands directly.
-If the runner itself is killed, inspect its unique temporary cluster and process
+The runner waits up to 300 seconds for shutdown. If startup or shutdown fails
+or the runner is killed, inspect its unique temporary cluster and process
 identity before any manual shutdown or cleanup. Do not touch existing services.
 
 ## CLI lifecycle
@@ -122,8 +138,9 @@ high/low. Excel serials 1900/1904, numeric identifiers, absent cells, zero and
 exceptional representations remain distinct. Priority is INVALID, INCOMPLETE,
 RANGE_FAILURE, NONPOSITIVE, VALID. Quality flags overlap. For 14 generated rows
 the tests expect 2 invalid, 2 incomplete, 1 range failure, 1 nonpositive and 8 valid,
-with one exact repeat and one conflicting repeat. Duplicate tracking holds per-key
-digests in memory for the bounded synthetic set. Revisit this before larger imports.
+with one exact repeat and one conflicting repeat. Duplicate tracking stores the first digest
+directly and retains additional digests only for conflicting keys. Memory
+still grows with distinct keys and representations.
 
 A verified close may be displayed independently. The demo leaves the earlier open
 unknown and requires an additional inactive-close decision for zero volume.
@@ -144,7 +161,8 @@ demonstration and analytical rights. Resolve opening semantics, inactive closes,
 range exceptions, adjustments, identifiers and benchmark conventions. Independently
 approve a real-data input guard, reconcile the original hashes, per-sheet and
 per-class totals, date and identity sets, duplicate counts and missingness/volume
-cross-tab against the private Phase A.1 evidence. Measure resource use at scale.
+cross-tab against the private Phase A.1 evidence. Reassess capacity for any
+different source format or release count.
 Obtain owner and specialist review before any persistent migration. For this phase
 rollback is release deactivation or disposal of the new test cluster. No destructive
 schema rollback or removal of original work is authorized.

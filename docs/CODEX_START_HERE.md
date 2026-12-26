@@ -1,5 +1,20 @@
 # Start here in a fresh Codex session
 
+## Active checkpoint | Phase C.2
+
+Read the [synthetic scale report](PSX_SCALE_VALIDATION.md) before planning
+further testing. Stop at the C.2 boundary pending a new assignment.
+
+From the primary checkout enter `.tmp/psx-c1`. Read [AGENTS.md](../AGENTS.md),
+[project context](../PROJECT_CONTEXT.md), the [PSX handoff](PSX_INTEGRATION_HANDOFF.md)
+and [synthetic runbook](PSX_SYNTHETIC_FOUNDATION.md). Run `git worktree list`,
+check each branch, HEAD, status and recent log, then compare `042ed02..HEAD`
+and review staged, unstaged and untracked changes separately. Verify PR #6
+and follow the handoff's review gate. Keep the primary checkout untouched.
+Do not rerun source validation or connect to existing databases.
+
+## Earlier PR #4 instructions for separately authorized frontend work
+
 1. In the isolated `.tmp/frontend-foundation` worktree, read
    [AGENTS.md](../AGENTS.md), [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md)
    and [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md).
