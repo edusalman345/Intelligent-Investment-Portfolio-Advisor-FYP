@@ -1,0 +1,179 @@
+.relevance-workspace {
+  display: grid;
+  gap: 18px;
+  min-inline-size: 0;
+}
+
+.relevance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+}
+
+.relevance-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 42px;
+  padding: 8px 12px;
+  color: var(--muted);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: var(--font-body);
+  text-decoration: none;
+}
+
+.relevance-tabs a:hover,
+.relevance-tabs a[aria-current="page"] {
+  background: #e7f1ec;
+  color: var(--forest);
+}
+
+.relevance-tabs a:focus-visible,
+.relevance-factors summary:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.relevance-context {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  min-inline-size: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--teal);
+  border-radius: 8px;
+  background: white;
+}
+
+.relevance-context h2 {
+  margin: 2px 0 6px;
+  color: var(--forest);
+  font-size: clamp(1.1rem, 3vw, 1.45rem);
+}
+
+.relevance-context p,
+.relevance-cards p,
+.relevance-panel-body p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.relevance-caption {
+  color: var(--muted);
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.relevance-context-meta,
+.relevance-item-heading,
+.relevance-constituents {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.relevance-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.relevance-workspace .panel {
+  min-inline-size: 0;
+}
+
+.relevance-cards,
+.relevance-panel-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 20px;
+  min-inline-size: 0;
+}
+
+.relevance-cards,
+.relevance-constituents {
+  margin: 0;
+  list-style: none;
+}
+
+.relevance-constituents {
+  padding: 0;
+}
+
+.relevance-cards > li,
+.relevance-comparison > div,
+.relevance-facts > div {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.relevance-cards h3,
+.relevance-panel-body h3 {
+  margin: 0;
+  font-size: var(--font-card);
+}
+
+.relevance-comparison,
+.relevance-facts {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin: 0;
+}
+
+.relevance-facts dt {
+  font-weight: 600;
+}
+
+.relevance-facts dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.relevance-factors {
+  display: grid;
+  gap: 8px;
+}
+
+.relevance-factors details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.relevance-factors summary {
+  cursor: pointer;
+  padding: 12px;
+  font-weight: 600;
+}
+
+.relevance-factors summary .badge {
+  margin-inline-start: 5px;
+}
+
+.relevance-factors details > div {
+  padding: 0 12px 12px;
+}
+
+@media (max-width: 480px) {
+  .relevance-panel-body,
+  .relevance-cards,
+  .relevance-context {
+    padding: 12px;
+  }
+
+  .relevance-tabs a {
+    padding-inline: 8px;
+  }
+}
