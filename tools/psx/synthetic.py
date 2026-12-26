@@ -3,7 +3,7 @@ from datetime import date
 import hashlib
 from pathlib import Path
 from xml.sax.saxutils import escape
-from zipfile import ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -46,9 +46,9 @@ def _sheets(revision):
 
 
 def _xml_sheet(records):
-    xml = [f'<worksheet xmlns="{MAIN}"><sheetData>']
+    yield f'<worksheet xmlns="{MAIN}"><sheetData>'
     for number, record in enumerate(records, 1):
-        xml.append(f'<row r="{number}">')
+        xml = [f'<row r="{number}">']
         for col, value in zip("ABCDEFGH", record):
             if value is None:
                 continue
@@ -58,18 +58,21 @@ def _xml_sheet(records):
             else:
                 xml.append(f'<c r="{ref}"><v>{value}</v></c>')
         xml.append("</row>")
-    xml.append("</sheetData></worksheet>")
-    return "".join(xml)
+        yield "".join(xml)
+    yield "</sheetData></worksheet>"
 
 
-def _write(path, sheets):
+def _write(path, sheets, *, compress_sheets=False):
     # ZipInfo fixes timestamps. Stored entries avoid compressor-version drift.
     with ZipFile(path, "x") as archive:
-        def put(name, content):
+        def entry(name):
             info = ZipInfo(name)
             # Canonical ZIP creator byte. Python defaults to 3 on Linux and 0 on Windows.
             info.create_system = 0
-            archive.writestr(info, content.encode("utf-8"))
+            return info
+
+        def put(name, content):
+            archive.writestr(entry(name), content.encode("utf-8"))
 
         parts = []
         links = []
@@ -79,7 +82,12 @@ def _write(path, sheets):
             parts.append(f'<Override PartName="/xl/{part}" ContentType="{TYPES}.worksheet+xml"/>')
             links.append(f'<Relationship Id="rId{i}" Type="{REL}/worksheet" Target="{part}"/>')
             names.append(f'<sheet name="{name}" sheetId="{i}" r:id="rId{i}"/>')
-            put("xl/" + part, _xml_sheet(records))
+            info = entry("xl/" + part)
+            if compress_sheets:
+                info.compress_type = ZIP_DEFLATED
+            with archive.open(info, "w") as stream:
+                for chunk in _xml_sheet(records):
+                    stream.write(chunk.encode("utf-8"))
 
         put("[Content_Types].xml",
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'

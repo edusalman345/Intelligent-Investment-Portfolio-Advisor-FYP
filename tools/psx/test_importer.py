@@ -27,6 +27,17 @@ class ImportPipeline(unittest.TestCase):
                 connect("importer")
             call.assert_not_called()
 
+    def test_repeats_of_both_original_and_conflicting_values(self):
+        with importer.inputs(1) as (files, _):
+            original, _, conflict = list(importer.workbook.rows(files["STOCKWISE"], "STOCKWISE"))[2:5]
+            rows = [dict(row, quality_flags=[]) for row in (original, conflict, conflict, original)]
+            with patch.object(importer.workbook, "rows", return_value=rows):
+                counts, _ = importer.parse({"STOCKWISE": files["STOCKWISE"]})
+        self.assertEqual(counts["CONFLICTING_DUPLICATE"], 1)
+        self.assertEqual(counts["EXACT_DUPLICATE"], 2)
+        self.assertEqual([row["quality_flags"] for row in rows],
+                         [[], ["CONFLICTING_DUPLICATE"], ["EXACT_DUPLICATE"], ["EXACT_DUPLICATE"]])
+
     def test_changed_fixture_refused_before_copy(self):
         with patch.object(importer, "INDEX", "0" * 64):
             with self.assertRaises(ValueError):

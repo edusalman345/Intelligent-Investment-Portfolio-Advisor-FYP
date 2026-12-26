@@ -50,7 +50,9 @@ def exercise(port, token, args):
         env.pop("DATABASE_URL")
         env["TEST_DATABASE_URL"] = url.replace("/psx_", "/app_")
         run(shutil.which("npm.cmd" if os.name == "nt" else "npm"), "run", "test:db", env=env)
-    if args.demo:
+    if args.scale:
+        run(sys.executable, "-u", HERE / "scale.py")
+    elif args.demo:
         run(sys.executable, HERE / "demo.py")
     else:
         run(sys.executable, "-m", "unittest", "discover", "-v", "-s", HERE)
@@ -59,7 +61,9 @@ def exercise(port, token, args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--app", action="store_true", help="Also run existing integration suite in a separate DB")
-    parser.add_argument("--demo", action="store_true", help="Run the synthetic lifecycle example")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--scale", action="store_true", help="Validate the full synthetic release")
+    modes.add_argument("--demo", action="store_true", help="Run the synthetic lifecycle example")
     args = parser.parse_args()
     if not subprocess.check_output(["node", "-v"]).startswith(b"v24."):
         raise SystemExit("Use Node 24")
@@ -74,7 +78,10 @@ def main():
     token = uuid.uuid4().hex
     password = secrets.token_hex(24)
     os.environ.update(PSX_TEST_OWNER=password, PSX_TEST_TOKEN=token, PSX_TEST_PORT=str(port))
-    with tempfile.TemporaryDirectory(prefix="c1_" + token) as folder:
+    # Never remove files from a server still starting or flushing its final
+    # checkpoint. Leave this private directory for inspection on pg_ctl failure.
+    cluster = tempfile.TemporaryDirectory(prefix="c1_" + token, delete=False)
+    with cluster as folder:
         data = Path(folder) / "cluster"
         with tempfile.NamedTemporaryFile(dir=folder, delete_on_close=False) as pw:
             pw.write((password + "\n").encode())
@@ -89,7 +96,8 @@ def main():
         try:
             exercise(port, token, args)
         finally:
-            run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop")
+            run("pg_ctl", "-D", data, "-m", "fast", "-t", "300", "-w", "stop")
+            cluster.cleanup()
 
 
 if __name__ == "__main__":

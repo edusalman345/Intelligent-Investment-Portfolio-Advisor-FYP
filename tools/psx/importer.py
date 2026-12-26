@@ -25,7 +25,11 @@ CLASSES = ("VALID", "INCOMPLETE", "RANGE_FAILURE", "NONPOSITIVE", "INVALID", "TO
 
 
 def fingerprint(revision):
-    return hashlib.sha256(f"{VERSIONS}:{STOCK[revision]}:{INDEX}".encode()).hexdigest()
+    return _fingerprint(STOCK[revision], INDEX)
+
+
+def _fingerprint(stock, index):
+    return hashlib.sha256(f"{VERSIONS}:{stock}:{index}".encode()).hexdigest()
 
 
 @contextmanager
@@ -45,8 +49,10 @@ def inputs(revision):
 
 
 def parse(files, sink=None):
-    """Bounded to a pinned C.1 fixture. Store only key digests for duplicate detection."""
+    """Bounded to a pinned synthetic fixture. Store only key digests for duplicate detection."""
     stats, sheets, seen = Counter(dict.fromkeys(CLASSES, 0)), {}, {}
+    # A single digest suffices until a key has conflicting representations.
+    variants = {}
     for role, path in files.items():
         sheets[role] = Counter()
         for row in workbook.rows(path, role):
@@ -56,11 +62,17 @@ def parse(files, sink=None):
             key = (row["series_code"], row["source_identifier"], row["trading_date"])
             digest = hashlib.sha256(json.dumps(row["cell_metadata"], sort_keys=True).encode()).digest()
             if None not in key:
-                if key in seen:
-                    code = "EXACT_DUPLICATE" if digest in seen[key] else "CONFLICTING_DUPLICATE"
+                first = seen.get(key)
+                if first is None:
+                    seen[key] = digest
+                else:
+                    if first == digest or digest in variants.get(key, ()):
+                        code = "EXACT_DUPLICATE"
+                    else:
+                        code = "CONFLICTING_DUPLICATE"
+                        variants.setdefault(key, set()).add(digest)
                     stats[code] += 1
                     row["quality_flags"].append(code)
-                seen.setdefault(key, set()).add(digest)
             if sink is not None:
                 sink(role, row)
     return dict(stats), sheets
@@ -133,24 +145,29 @@ def ingest(mode, revision):
         if mode in ("inspect", "dry-run"):
             stats, sheets = parse(files)
             return {"sheets": sheets, "sha256": hashes} if mode == "inspect" else stats
-        with connect("importer") as db, db.transaction():
-            if mode == "stage":
-                return stage(db, files)[0]
-            fp = fingerprint(revision)
-            if mode == "import":
-                rid = db.execute("SELECT psx_private.start_import(%s)", (fp,)).fetchone()[0]
-            elif mode != "verify":
-                raise ValueError("Unsupported operation")
-            rid, state = db.execute("""
-                SELECT source_id,state FROM psx_private.dataset_releases WHERE fingerprint=%s
-            """, (fp,)).fetchone()
-            if state == "LOADING" and mode == "import":
-                stats, sheets = stage(db, files)
-                persist(db, rid, files, hashes, sheets)
-            else:
-                stats, _ = parse(files)
-            verify(db, rid, stats, hashes)
-            return {"release": str(rid), "counts": stats}
+        return _load(mode, files, hashes)
+
+
+def _load(mode, files, hashes):
+    """Shared transaction for already authenticated synthetic pairs."""
+    with connect("importer") as db, db.transaction():
+        if mode == "stage":
+            return stage(db, files)[0]
+        fp = _fingerprint(hashes["STOCKWISE"], hashes["INDICES"])
+        if mode == "import":
+            rid = db.execute("SELECT psx_private.start_import(%s)", (fp,)).fetchone()[0]
+        elif mode != "verify":
+            raise ValueError("Unsupported operation")
+        rid, state = db.execute("""
+            SELECT source_id,state FROM psx_private.dataset_releases WHERE fingerprint=%s
+        """, (fp,)).fetchone()
+        if state == "LOADING" and mode == "import":
+            stats, sheets = stage(db, files)
+            persist(db, rid, files, hashes, sheets)
+        else:
+            stats, _ = parse(files)
+        verify(db, rid, stats, hashes)
+        return {"release": str(rid), "counts": stats}
 
 
 def operate(mode, target, expected):
