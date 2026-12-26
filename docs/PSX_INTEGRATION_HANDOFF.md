@@ -1,8 +1,47 @@
 # PSX integration handoff
 
-**2026-12-26 | C.3 preparation complete | Integration approval pending**
+## C.4 candidate | 2026-12-26 | Await owner approval
 
-## Verified PR snapshot
+[Draft #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/8)
+targets `docs/p1-final-preflight` at `48dcfa3`. Work only in `.tmp/psx-c4`
+on `feature/psx-c4-integration`. The four source drafts remain separate.
+Their heads below were verified unchanged with zero submitted reviews.
+
+- `b19ad12` includes #5. `533503a` includes #4. `c55f84a` includes #7.
+- `05d4890` includes #6 and matches all three uncommitted C.3 documents
+  exactly. The sole conflict was PROJECT_CONTEXT.md. This follow-up restores
+  maintenance evidence alongside the active handoff. No application edits
+  beyond the four heads. The [npm](CI_NPM_AUDIT.md) and [analytics](CI_ANALYTICS.md)
+  fixes match #7. Database, API, tools, deploy and workflows match #6.
+- Only 001, 002, 004 and 005 are present. Keep 003 reserved and separate.
+  The root private-data exclusion occurs once. Git ignore probes passed.
+  Independent static code and security review passed in one round.
+  Retain [C.2 scale results](PSX_SCALE_VALIDATION.md) since the importer
+  and scale code are unchanged.
+
+### Combined checks at 05d4890
+
+Local Windows checks passed on `05d4890` with Node 24.22.1 and Python 3.13.
+
+- `npm ci --prefer-offline`, `npm run lint`, `npm run typecheck`,
+  `npm run test` (76 web and 33 API), `npm run build` and
+  `npm audit --audit-level=moderate` (zero findings).
+- `python tools/psx/check.py --app` passed fresh and repeat migrations,
+  56 application DB tests and 36 synthetic tests. The disposable PostgreSQL
+  cluster stopped successfully.
+- `python -m unittest discover -s deploy/ec2/tests -p test_archive.py`
+  passed 10 tests. `git diff --check 48dcfa3 HEAD` passed.
+- [Hosted candidate CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/51983106507) covers both quality jobs, analytics, synthetic history and browser regression.
+
+Use the draft's Checks tab for the latest documentation revision. Obtain
+independent human SQL and security review and required repository reviews.
+The owner must decide how to integrate the overlapping drafts before any
+merge. No deployment or persistent changes. To abandon the candidate leave
+it unmerged. Any later persistent rollout needs a backup and tested recovery
+plan. Never edit applied SQL. Written rights and [C.3 gates](PSX_C3_PREPARATION.md)
+still apply independently.
+
+## C.3 source snapshot (before integration)
 
 All four PRs were open drafts. All four orchestration checks passed.
 Application results below apply to the linked commits.
@@ -27,15 +66,6 @@ analytics tests and audit, database and browser regression. See the
 [npm inventory](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/blob/b101611/docs/CI_NPM_AUDIT.md)
 and [analytics report](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/blob/b101611/docs/CI_ANALYTICS.md).
 Its fixes have not been integrated into #6.
-
-## Next integration task
-
-Review #5's exclusion and #4's frontend base with the owner. Confirm the
-target sequence before either base moves. After authorized integration of
-#7 into the shared base, reconcile #6 against the updated base, preserving
-both context updates and the private-data exclusion. Rerun combined CI
-and obtain independent human database, security and required repository
-reviews. Each merge needs explicit owner approval. Deployment is separate.
 
 Official mode stays locked. Do not open, hash, parse, copy or import official
 workbooks, create extracts, use persistent databases or train models.

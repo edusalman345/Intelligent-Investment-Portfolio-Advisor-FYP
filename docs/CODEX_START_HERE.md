@@ -1,20 +1,17 @@
 # Start here in a fresh Codex session
 
-## Active checkpoint | After C.3 preparation
+## Phase C.4 approval gate
 
-1. From the primary checkout enter `.tmp/psx-c1`. Read [AGENTS.md](../AGENTS.md),
-   [project context](../PROJECT_CONTEXT.md) and the [PSX handoff](PSX_INTEGRATION_HANDOFF.md).
-2. Run `git worktree list`, `git branch --show-current`, `git status --short`
-   and `git log -5 --oneline`. Compare `042ed02..HEAD` and inspect staged,
-   unstaged and untracked work separately. Expect history HEAD `3051611`
-   and three intentional uncommitted checkpoint documents. Preserve them.
-3. Verify draft PRs #4 through #7, targets, reviews and CI at their current
-   heads. Maintenance lives in sibling `.tmp/ci-maint` at `b101611`.
-   Preserve the frontend and primary worktrees, proposed 003 and ignored
-   private checkpoint. Never run the migrator in the primary checkout.
-4. Resume only the next authorized integration task in the handoff. Consult
-   [C.3 gates](PSX_C3_PREPARATION.md) before any new data work. No official
-   file inspection, persistent DB access, automatic integration or deployment.
+1. From the primary checkout enter `.tmp/psx-c4`. Read [AGENTS.md](../AGENTS.md),
+   [project context](../PROJECT_CONTEXT.md) and the [handoff](PSX_INTEGRATION_HANDOFF.md).
+2. Check `git worktree list`, `git branch --show-current`, `git status --short`,
+   `git log -5 --oneline`, `git log 48dcfa3..HEAD --oneline` and
+   `git diff --name-status 48dcfa3 HEAD`. Inspect local edits separately.
+3. Verify draft #8, its current target, latest CI, reviews and owner decision.
+   Preserve the four original worktrees, uncommitted C.3 documents, ignored
+   checkpoint and proposed 003. Never run migrations in the primary checkout.
+4. Stop pending authorization. See [C.3 gates](PSX_C3_PREPARATION.md).
+   No official files, persistent DB access, merge or deployment.
 
 ## Earlier PR #4 instructions for separately authorized frontend work
 

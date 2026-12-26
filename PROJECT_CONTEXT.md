@@ -1,21 +1,20 @@
 # IIPA project context
 
-## C.3 preparation complete | 2026-12-26
+## Phase C.4 | Owner approval pending | 2026-12-26
 
-Resume in `.tmp/psx-c1` at `3051611` on `feature/psx-historical-foundation`.
-Compare base `042ed02a9ac2b60a87eb1860bb6e4a969e9577ed` with HEAD.
-[Phase C.3](docs/PSX_C3_PREPARATION.md) added migration 005, inactive
-identity controls, restricted provisioning and synthetic intake rehearsal.
-[Prior scale evidence](docs/PSX_SCALE_VALIDATION.md) remains at `05d0afc`.
-Only disposable databases were used.
+Resume in `.tmp/psx-c4` on `feature/psx-c4-integration`. Compare
+`48dcfa3..HEAD` against `docs/p1-final-preflight`. [Draft #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/8)
+combines #5, #4, #7 and #6. The [integration handoff](docs/PSX_INTEGRATION_HANDOFF.md)
+records conflict resolution, commands and results at `05d4890`. Check the
+latest PR head and both workflows before any decision. Independent agent
+review passed. Human SQL, security and repository review remain outstanding.
+No merge, deployment, persistent DB or official intake authorized.
 
-**Next task pending authorization.** Review the integration order for
-drafts #4 through #7 using the [verified PR snapshot](docs/PSX_INTEGRATION_HANDOFF.md).
-Maintenance #7 at `b101611` passed CI independently. History #6 still fails
-the inherited audit and analytics checks. Human SQL/security review and
-written data rights remain open. No official file access, persistent DB,
-merge or deployment. This local checkpoint changes only this file,
-[the startup guide](docs/CODEX_START_HERE.md) and the PSX handoff.
+Maintenance includes the [npm fixes](docs/CI_NPM_AUDIT.md) and
+[analytics pins](docs/CI_ANALYTICS.md). [C.3](docs/PSX_C3_PREPARATION.md)
+adds lifecycle and provisioning checks to the synthetic history foundation.
+Keep the original checkpoint edits in `.tmp/psx-c1` and proposed 003 in
+the primary checkout untouched. Only disposable databases were tested.
 
 ## Earlier frontend checkpoint
 
@@ -122,7 +121,7 @@ general event significance, transmission hypotheses and user-specific relevance
 distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
 [data source registry](docs/DATA_SOURCE_REGISTRY.md).
 
-## Development, security and Git
+## Earlier frontend development, security and Git
 
 - Continue the frontend workstream in the isolated `.tmp/frontend-foundation`
   worktree. The primary `feature/p1-pakistan-market-foundation` checkout has
@@ -142,14 +141,14 @@ distinct. See the [scope decision](docs/PAKISTAN_MARKET_SCOPE.md) and
   required-check list was empty at verification. Recheck rules and live CI
   before any release. Merges and deployments require separate owner approval.
 
-## Validation and limitations
+## Earlier frontend validation and limitations
 
 See the [final QA report](docs/university-ui-submission/QA_REPORT.md) for
 verified typography, all 60 feature IDs, screenshot links and hosted checks.
 Local lint, typecheck, build, 109 unit tests, 56 database tests, 62 full browser
 tests (one real-provider skip), and 58 final capture tests passed. Actual zoom
 passed 26 checks at 125% and 200%. Production bundles exclude previews.
-Inherited dependency findings and analytics collection remain open.
+See the C.4 handoff for updated audit and analytics results.
 
 Branding, P1 lifecycle and subscription browser timeouts were already present
 at the M6 handoff, as were analytics collection failing on an OpenTelemetry
