@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import request from 'supertest';
 import express from 'express';
 import { loadAuth } from '../../src/auth-context.js';
+import { refreshEvents } from '../../src/events.js';
 import { createNewsRouter } from '../../src/news.js';
 import { createApp } from '../../src/app.js';
 import { tokenHash } from '../../src/auth-context.js';
@@ -58,4 +59,43 @@ test('M5 collection is admin-only, source constrained and safe to replay concurr
   assert.equal(unavailable.body.data.status,'failed');
   const ops = await request(app).get('/api/v1/news/operations').set('Cookie',cookie).expect(200);
   assert.ok(ops.body.data.runs.some((row:{id:string}) => row.id === unavailable.body.data.id));
+});
+
+test('real and fixture news are isolated across source switches and retries', async t => {
+  const pool = createTestPool();
+  const prior = process.env.IIPA_NEWS_MODE;
+  t.after(async () => {
+    if (prior === undefined) delete process.env.IIPA_NEWS_MODE;
+    else process.env.IIPA_NEWS_MODE = prior;
+    await pool.end();
+  });
+  await resetDatabase(pool);
+  process.env.IIPA_NEWS_MODE = 'synthetic';
+  await collectNews(pool);
+  const stub = t.mock.method(globalThis, 'fetch', async () => Response.json({ projects: {
+    P123456: {
+      id: 'P123456', project_name: 'Test project', countrycode: ['PK'],
+      boardapprovaldate: '2022-03-04T00:00:00Z',
+      url: 'https://projects.worldbank.org/en/projects-operations/project-detail/P123456',
+    },
+  } }));
+  process.env.IIPA_NEWS_MODE = 'world-bank-pk';
+  await collectNews(pool);
+  await collectNews(pool);
+  await refreshEvents(pool);
+  await refreshEvents(pool);
+  const events = await pool.query("SELECT record FROM detected_events WHERE article_id='wb-p123456'");
+  assert.equal(events.rowCount, 1);
+  assert.equal(events.rows[0].record.occurredAt, '2022-03-04');
+  assert.equal(stub.mock.callCount(),2);
+  const feed = await readNewsFeed(pool);
+  assert.equal(feed.synthetic,false);
+  assert.deepEqual(feed.sources.map(source => source.id),['world-bank-pk']);
+  assert.deepEqual(feed.groups.map(group => group.canonical.id),['wb-p123456']);
+  assert.deepEqual(feed.assets,[]);
+  assert.equal(feed.groups[0]?.canonical.category, 'Uncategorized');
+  process.env.IIPA_NEWS_MODE = 'synthetic';
+  assert.equal((await readNewsFeed(pool)).groups.length,8);
+  process.env.IIPA_NEWS_MODE = 'bad-mode';
+  await assert.rejects(collectNews(pool));
 });

@@ -44,7 +44,6 @@ export async function refreshEvents(pool: Pool): Promise<void> {
 
 async function readEvents(pool: Pool): Promise<EventDataset> {
   const feed = await readNewsFeed(pool);
-  if (feed.synthetic !== true) throw new HttpError(503, 'EVENT_SOURCE_UNAVAILABLE', 'Event evidence is unavailable.');
   const sources = new Map(feed.sources.map(source => [source.id, source.name]));
   const articles = feed.groups.flatMap(({ canonical, duplicates }) =>
     [canonical, ...duplicates].map(item => ({
@@ -59,7 +58,7 @@ async function readEvents(pool: Pool): Promise<EventDataset> {
   const events = result.rows.map(row => row.record);
   const visible = new Set(events.map(event => event.id));
   return {
-    synthetic: true, events, articles, assets: feed.assets, signals: [], observations: [],
+    synthetic: feed.synthetic, events, articles, assets: feed.assets, signals: [], observations: [],
     entities: [...new Map(result.rows.flatMap(row => row.entities.map(entity => [entity.id, entity] as const))).values()],
     relations: result.rows.flatMap(row => row.links.filter(link => visible.has(link.toEventId))),
   };
@@ -76,7 +75,7 @@ export function createEventsRouter(pool: Pool) {
     const event = data.events.find(item => item.id === id);
     if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event unavailable.');
     response.json({ data: {
-      synthetic: true, event,
+      synthetic: data.synthetic, event,
       articles: data.articles.filter(article => event.evidence.some(ref => ref.id === article.id)),
       assets: data.assets.filter(asset => event.assetIds.includes(asset.id)),
       entities: data.entities.filter(entity => event.entityIds.includes(entity.id)),

@@ -18,6 +18,8 @@ test('admin trains twice, compares measured results and activates a reviewed bat
     await expect(page.getByText('Training finished. Review the batch in Model evaluation.')).toBeVisible();
   }
   await page.getByRole('link',{name:'Model evaluation',exact:true}).click();
+  await expect(page.getByText('Financial sentiment benchmark')).toBeVisible();
+  await expect(page.getByText(/Test accuracy 84\.11%/)).toBeVisible();
   const compare = page.getByRole('combobox',{name:'Compare with',exact:true});
   await expect(compare).toBeEnabled();
   await compare.selectOption({index:1});

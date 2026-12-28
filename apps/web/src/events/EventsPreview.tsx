@@ -11,9 +11,9 @@ import {
 } from './model';
 import './events.css';
 
-function previewPage(title: string, description: string, children: ReactNode, action?: ReactNode) {
+function previewPage(synthetic: boolean | undefined, title: string, description: string, children: ReactNode, action?: ReactNode) {
   return <PageLayout eyebrow="EVENT DETECTION ENGINE" title={title} description={description}
-    action={<div className="events-page-actions"><Badge>Synthetic data</Badge>{action}</div>}>{children}</PageLayout>;
+    action={<div className="events-page-actions">{synthetic !== undefined && <Badge>{synthetic ? 'Synthetic data' : 'World Bank archive'}</Badge>}{action}</div>}>{children}</PageLayout>;
 }
 
 function EventCards({ events, data }: { events: readonly DetectedEvent[]; data: EventDataset }) {
@@ -57,7 +57,7 @@ function Overview({ data }: { data: EventDataset }) {
     for (const label of labels) classificationCounts.set(label, (classificationCounts.get(label) ?? 0) + 1);
   }
   const recent = [...data.events].sort(compareEventsByRecency).slice(0, 3);
-  return previewPage('Event Detection', 'Review detected PSX-related developments and the evidence behind them.', <>
+  return previewPage(data?.synthetic, 'Event Detection', 'Review detected financial developments and the evidence behind them.', <>
     <div className="events-metrics">
       <FinancialMetric label="Event records" value={String(data.events.length)}/>
       <FinancialMetric label="Identified events" value={String(identified.length)}/>
@@ -118,7 +118,7 @@ function Feed({ data }: { data: EventDataset }) {
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   }
-  return previewPage('Detected events', 'Search event records and filter by occurrence date, classification or PSX coverage.', <>
+  return previewPage(data?.synthetic, 'Detected events', 'Search event records and filter by occurrence date, classification or PSX coverage.', <>
     <Panel title="Filter events" subtitle="Occurrence dates use Pakistan Standard Time. Date filters exclude records with unknown occurrence dates.">
       <div className="events-filter-wrap">
         <FilterBar label="Event filters">
@@ -145,8 +145,8 @@ function Feed({ data }: { data: EventDataset }) {
 function DetailRoute({ data }: { data: EventDataset }) {
   const { id } = useParams();
   const event = data.events.find(item => item.id === id);
-  return event ? <EventDetail dataset={data} event={event} preview={!data.synthetic}/>
-    : previewPage('Event unavailable', 'This event record could not be found.', <Link className="text-link" to="/events/feed">Back to events feed</Link>);
+  return event ? <EventDetail dataset={data} event={event} preview={data.synthetic === undefined}/>
+    : previewPage(data?.synthetic, 'Event unavailable', 'This event record could not be found.', <Link className="text-link" to="/events/feed">Back to events feed</Link>);
 }
 
 function EventsWorkspace({ adapter }: { adapter: EventAdapter }) {
@@ -157,14 +157,14 @@ function EventsWorkspace({ adapter }: { adapter: EventAdapter }) {
       <NavLink to="/events" end>Overview</NavLink>
       <NavLink to="/events/feed">Events feed</NavLink>
     </nav>
-    {loading ? previewPage('Event Detection', 'Loading the event workspace.', <ResourceState kind="loading" message="Loading events"/>)
-      : error ? previewPage('Event Detection', 'Event records are temporarily unavailable.',
+    {loading ? previewPage(data?.synthetic, 'Event Detection', 'Loading the event workspace.', <ResourceState kind="loading" message="Loading events"/>)
+      : error ? previewPage(data?.synthetic, 'Event Detection', 'Event records are temporarily unavailable.',
         <ResourceState kind="error" message="Events could not be loaded." onRetry={refresh}/>)
       : data && <Routes>
         <Route index element={<Overview data={data}/>}/>
         <Route path="feed" element={<Feed data={data}/>}/>
         <Route path=":id" element={<DetailRoute data={data}/>}/>
-        <Route path="*" element={previewPage('Event unavailable', 'This page could not be found.', <Link className="text-link" to="/events/feed">Back to events feed</Link>)}/>
+        <Route path="*" element={previewPage(data?.synthetic, 'Event unavailable', 'This page could not be found.', <Link className="text-link" to="/events/feed">Back to events feed</Link>)}/>
       </Routes>}
   </>;
 }

@@ -23,6 +23,7 @@ export interface NewsArticle {
   readonly publishedAt: string | null;
   readonly discoveredAt: string;
   readonly ingestedAt: string;
+  readonly url?: string;
   readonly href?: string;
 }
 

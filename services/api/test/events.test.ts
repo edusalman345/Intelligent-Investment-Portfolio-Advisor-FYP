@@ -65,3 +65,17 @@ test('M6 excludes future evidence, repeated coverage, distant or unrelated links
   assert.equal(links[0]?.evidence.length, 2);
   assert.throws(() => detectEvents({ ...source, synthetic: false }, when));
 });
+
+test('project links use board dates, never common ingestion time or invented ticker matches', () => {
+  const articles = ['2024-01-01', '2024-01-31', '2024-04-01'].map((day, i) => ({
+    ...story('wb-' + i, 'On ' + day + ', the World Bank approved project financing in Pakistan.'),
+    publishedAt: null, sourceId: 'world-bank-pk',
+  }));
+  const rows = detectEvents({ ...feed(...articles), synthetic: false, assets: [] }, when);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[0]?.event.assetIds, []);
+  assert.deepEqual(rows[0]?.event.entityIds, ['world-bank']);
+  assert.equal(rows[0]?.event.occurredAt, '2024-01-01');
+  assert.equal(rows[0]?.event.classifications[0]?.label, 'Development finance');
+  assert.equal(relateEvents(rows.map(row => row.event), articles).length, 1);
+});

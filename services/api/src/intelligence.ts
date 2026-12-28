@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { IntelligenceSignals, ModelEvaluation, ModelRun, SignalKind } from '@ifms/contracts';
 import { requireAdmin, requireAuth, requireCsrf } from './auth-context.js';
 import { HttpError, parse } from './errors.js';
-import { readNewsFeed } from './news.js';
+import { newsProvenance, readNewsFeed } from './news.js';
 import { readTrainingBars } from './training-bars.js';
 
 const features = ['sentiment', 'anomaly', 'trend'] as const;
@@ -73,7 +73,13 @@ async function models(pool: Pool) {
       if (output) evaluations.push({ ...output.reports[feature], id, runId: id, modelVersion, feature });
     }
   }
-  return { runs, evaluations, activeId: active.rows[0]?.batch_id ?? null };
+  return { syntheticEnabled: true, runs, evaluations, activeId: active.rows[0]?.batch_id ?? null };
+}
+
+function requireSyntheticMode() {
+  if (newsProvenance() !== 'synthetic-v1') {
+    throw new HttpError(409, 'TRAINING_DISABLED', 'Synthetic batches are disabled for this feed.');
+  }
 }
 
 async function train(pool: Pool, userId: string) {
@@ -106,6 +112,10 @@ async function train(pool: Pool, userId: string) {
 export function createIntelligenceRouter(pool: Pool) {
   const router = Router();
   router.get('/intelligence/signals', requireAuth, async (_req,res) => {
+    if (newsProvenance() !== 'synthetic-v1') {
+      res.json({data:{signals:[], assets:[], articles:[], synthetic:false, evaluatedAt:null}});
+      return;
+    }
     const active = await pool.query<{signals: IntelligenceSignals['signals']; finished_at: Date}>(`
       SELECT result->'signals' AS signals, finished_at FROM intelligence_batches
       WHERE id=(SELECT batch_id FROM intelligence_reviews ORDER BY revision DESC LIMIT 1) AND eligible`);
@@ -120,13 +130,19 @@ export function createIntelligenceRouter(pool: Pool) {
     res.json({data:{signals, assets, articles, synthetic:true, evaluatedAt:active.rows[0]?.finished_at ?? null}});
   });
   router.get('/intelligence/models', requireAdmin, async (_req,res) => {
+    if (newsProvenance() !== 'synthetic-v1') {
+      res.json({data:{syntheticEnabled:false, runs:[], evaluations:[], activeId:null}});
+      return;
+    }
     res.json({data:await models(pool)});
   });
   router.post('/intelligence/train', requireAdmin, requireCsrf, async (req,res) => {
+    requireSyntheticMode();
     parse(z.strictObject({}), req.body);
     res.status(201).json({data:{runId:await train(pool,req.auth!.user.id)}});
   });
   router.post('/intelligence/activate', requireAdmin, requireCsrf, async (req,res) => {
+    requireSyntheticMode();
     const {runId} = parse(z.strictObject({runId:z.uuid()}), req.body);
     const decision = await pool.query(`INSERT INTO intelligence_reviews(batch_id,reviewer)
       SELECT id,$2 FROM intelligence_batches WHERE id=$1 AND eligible AND state='completed'`,

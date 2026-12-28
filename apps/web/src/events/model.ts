@@ -1,7 +1,7 @@
 import type { DetectedEvent, EventDataset, EventStatus } from '@ifms/contracts';
 export type { EventType, EventStatus, SignificanceLevel, EvidenceKind, EventEvidenceRef, EventClassification, EventEntity, SignificanceFactor, EventSignificance, DetectedEvent, EventRelation, EventSignalEvidence, MarketObservationEvidence, EventDataset } from '@ifms/contracts';
 
-export const eventTypes = ['Sector development', 'Company development', 'Market activity', 'Monetary policy'] as const;
+export const eventTypes = ['Sector development', 'Company development', 'Market activity', 'Monetary policy', 'Development finance'] as const;
 export const eventStatusLabels: Record<EventStatus, string> = {
   identified: 'Identified',
   conflicting: 'Conflicting evidence',

@@ -1,3 +1,4 @@
+import { readWorldBank } from './news-world-bank.js';
 import { z } from 'zod';
 
 export const assets = [
@@ -8,7 +9,7 @@ export const assets = [
   { id: 'SYS', symbol: 'SYS', name: 'Systems Limited' },
 ];
 
-export const sourceId = z.enum(['sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
+export const sourceId = z.enum(['world-bank-pk', 'sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
 export type SourceId = z.infer<typeof sourceId>;
 const key = z.string().regex(/^[a-z0-9-]{1,100}$/);
 const report = z.object({
@@ -16,7 +17,8 @@ const report = z.object({
   summary: z.string().trim().max(2000), assetIds: z.array(z.enum(['OGDC','PSO','LUCK','HBL','SYS'])).max(5),
   url: z.string().regex(/^https:\/\/news\.invalid\/[a-z0-9-]{1,100}$/),
   publishedAt: z.iso.datetime().nullable(), discoveredAt: z.iso.datetime(),
-}).refine(item => !item.publishedAt || Date.parse(item.publishedAt) <= Date.parse(item.discoveredAt));
+});
+const dated = (item: z.infer<typeof report>) => !item.publishedAt || Date.parse(item.publishedAt) <= Date.parse(item.discoveredAt);
 export type Report = z.infer<typeof report>;
 
 function sample(id: string, title: string, summary: string, assetIds: string[], day: number, published = true) {
@@ -47,15 +49,16 @@ const wire = [
 ];
 
 type Source = (id: SourceId, signal: AbortSignal) => Promise<{ status: number; items: unknown }>;
-const synthetic: Source = async id => {
+const provider: Source = async (id, signal) => {
   switch (id) {
+    case 'world-bank-pk': return readWorldBank(signal);
     case 'sample-market-desk': return { status: 200, items: desk };
     case 'sample-economy-wire': return { status: 200, items: wire };
     case 'sample-company-bulletin': return { status: 503, items: [] };
   }
 };
 
-export async function readBatch(id: SourceId, source: Source = synthetic, timeout = 3000) {
+export async function readBatch(id: SourceId, source: Source = provider, timeout = id === 'world-bank-pk' ? 10000 : 3000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
@@ -66,7 +69,11 @@ export async function readBatch(id: SourceId, source: Source = synthetic, timeou
     if (response.status === 429) return { error: 'Source rate limited. Retry later.' };
     if ([401,403].includes(response.status)) return { error: 'Source permission denied.' };
     if (response.status !== 200) return { error: 'Source unavailable.' };
-    const parsed = z.array(report).max(100).safeParse(response.items);
+    const schema: z.ZodType<Report> = id === 'world-bank-pk' ? report.extend({
+      url: z.string().regex(/^https:\/\/projects\.worldbank\.org\/en\/projects-operations\/project-detail\/P[0-9]{6}$/),
+      publishedAt: z.null(), assetIds: z.array(z.never()).max(0),
+    }) : report;
+    const parsed = z.array(schema.refine(dated)).max(100).safeParse(response.items);
     if (!parsed.success) return { error: 'Invalid feed. No articles saved.' };
     return { items: parsed.data };
   } catch {

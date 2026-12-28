@@ -217,7 +217,7 @@ export function EventDetail({ dataset, event, preview }: {
     heading.focus({ preventScroll: true });
   }, [event.id, navigationType]);
 
-  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview ? <PreviewIndicator/> : <Badge>Synthetic data</Badge>}>
+  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview ? <PreviewIndicator/> : <Badge>{dataset.synthetic === false ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
     <div className="event-detail">
       <nav className="event-detail-nav" aria-label="Event detail sections">
         <Link className="text-link" to="/events/feed">Back to events feed</Link>
