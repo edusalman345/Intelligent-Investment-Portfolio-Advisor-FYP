@@ -121,7 +121,7 @@ synthetic harness remains disposable only.
 
 ## Pilot review queue
 
-Keep OGDC, PSO, LUCK, HBL and SYS as candidate symbols only. Review each
+The [local history code](PSX_ACADEMIC.md) targets OGDC only. Keep PSO, LUCK, HBL and SYS as candidates. Review each
 source code by effective interval with listing history, identity changes,
 instrument class and corporate-action evidence. Do not extrapolate ordinary
 equity status to the full universe. Review KSE100 and KSEALL separately
@@ -133,8 +133,7 @@ an explicit inactive-close decision when applicable. Missing OHLC does not
 establish inactivity. Do not treat earlier OPEN_PRICE as first trade.
 Require true open, high, low, close and applicable volume semantics and
 strict numeric validation for candles. Keep adjustments, returns, valuation,
-and risk ineligible. Permit descriptive close and volume analysis only after field review. Unresolved evidence stays private. No real decision
-was made.
+and risk ineligible. Permit descriptive close and volume analysis only after field review. Unresolved evidence stays private. Review further instruments separately.
 
 ## Validation and integration
 

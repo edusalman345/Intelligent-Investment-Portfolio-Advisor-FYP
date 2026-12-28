@@ -1,9 +1,15 @@
 # Start here in a fresh Codex session
 
-Use .tmp/academic and read [current context](../PROJECT_CONTEXT.md),
-[archive handoff](PSX_ACADEMIC.md) and [local custody](PSX_LOCAL_CUSTODY.md).
-Compare b3a4350..HEAD and inspect local edits. No official file access
-until remaining approvals are verified. No merge, deployment or M7-M9.
+## Current local pilot, 2026-12-29
+
+Resume in .tmp/official on feature/official-psx-local, stacked on #11
+at 9de3d35. Compare a3eaee7..HEAD and local edits. Read the
+[academic handoff](PSX_ACADEMIC.md) and [local policy](PSX_LOCAL_CUSTODY.md).
+Local-only tools support authorized intake and analysis. Keep all
+private runtime evidence with the custodian. Respect earlier worktrees
+and proposed 003. Verify draft CI and obtain human review before considering
+merge. Confirm current rights before further use. No merge, deployment,
+public distribution or M7-M9 work. Older intake gates below are historical.
 
 ## Historical draft 9 instructions
 
