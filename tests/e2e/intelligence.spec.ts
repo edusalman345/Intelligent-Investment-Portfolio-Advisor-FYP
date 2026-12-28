@@ -45,6 +45,7 @@ test('admin trains twice, compares measured results and activates a reviewed bat
   await page.getByText('View activity data table').click();
   await expect(page.getByRole('table',{name:'Historical activity observations'})).toBeVisible();
   await sections.getByRole('link',{name:'Sentiment',exact:true}).click();
+  await expect(page.getByRole('heading',{level:1,name:'Sentiment analysis'})).toBeVisible();
   await page.getByRole('combobox',{name:'Asset',exact:true}).selectOption('PSO');
   await page.getByLabel('From date',{exact:true}).fill('2099-12-31');
   await expect(page.getByText('No signals match these filters.')).toBeVisible();

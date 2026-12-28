@@ -95,7 +95,13 @@ on disposable PostgreSQL. The three module integration suites were repeated
 after fixing downstream failure reporting. `npm run test:e2e -- events.spec.ts news.spec.ts intelligence.spec.ts`
 passed 10 browser checks after the date filter and retry test fixes.
 The final percentage parsing correction passed targeted detector tests.
-See the draft PR for latest combined hosted results. No staging, deployment,
+The first full browser run at `5a222ca` exposed a navigation race in the
+sentiment test and duplicate Strict Mode session reads consuming the login
+rate limit. The test now waits for the correct screen. The session provider
+skips an already unmounted effect and checks each new visitor separately.
+Server security limits remain unchanged. A strict mount regression test and
+type checks passed. See [draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
+for the final combined checks. No staging, deployment,
 persistent migration or real-data evaluation. Require human database and
 security review and owner approval. Leave the branch unmerged to abandon it.
 Any future persistent rollout requires a backup and tested recovery plan.

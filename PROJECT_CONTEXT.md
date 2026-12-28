@@ -10,7 +10,7 @@ endpoints, commands, source choices, test results and limitations. M5
 migrations 006-008, real session-protected screens and synthetic processing.
 These supersede the earlier preview descriptions for M4-M6. M7-M12 remain
 development previews. Only disposable databases were used. No official
-access or persistent migration. Verify the [branch PR](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pulls?q=is%3Apr+head%3Afeature%2Fm4-m6-functional)
+access or persistent migration. Verify the [draft PR #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
 and latest CI, then obtain independent human SQL and security reviews and
 owner approval. Real data rights and labeled evaluation remain open.
 Do not merge or deploy without explicit authorization.
