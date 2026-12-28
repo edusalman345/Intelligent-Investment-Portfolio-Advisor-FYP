@@ -1,10 +1,11 @@
 import { comparableEvaluations } from './model';
 import { useCallback, useState } from 'react';
 import {
-  DataTable, FilterBar, PageLayout, PreviewIndicator, ResourceState,
+  DataTable, FilterBar, PageLayout, ResourceState,
 } from '../foundation/Primitives';
 import { useResource } from '../hooks';
-import { Field, Panel } from '../ui';
+import { api, errorMessage } from '../api';
+import { Badge, Field, Panel } from '../ui';
 import { ModelRunParameters, ModelRunStatus, ModelRunTime } from '../foundation/ModelRunDetails';
 import type { IntelligenceAdapter, IntelligenceModels } from './model';
 import './model-screens.css';
@@ -37,27 +38,42 @@ function EvaluationPeriod({ record }: { record: EvaluationRecord }) {
 }
 
 function evaluationLabel(record: EvaluationRecord) {
-  return `${featureLabels[record.feature]} · ${record.modelVersion} · ${record.period.from} to ${record.period.to}`;
+  return `${record.runId.slice(0,8)} | ${featureLabels[record.feature]} · ${record.modelVersion} · ${record.period.from} to ${record.period.to}`;
 }
 
 export function RunHistory({ adapter, preview }: ModelScreenProps) {
   const load = useCallback(() => adapter.loadModels(), [adapter]);
   const { data, loading, error, refresh } = useResource(load);
   const [runId, setRunId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function train() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await api.post<{runId:string}>('intelligence/train', {});
+      setRunId(result.runId + '-sentiment');
+      setMessage('Training finished. Review the batch in Model evaluation.');
+    } catch (failure) { setMessage(errorMessage(failure)); }
+    finally { setBusy(false); refresh(); }
+  }
   const run = data?.runs.find(item => item.id === runId) ?? data?.runs[0];
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model training runs"
-    description={preview ? 'Inspect simulated run history, model versions and training parameters.' : 'Inspect run history, model versions and training parameters.'}
-    action={preview && <PreviewIndicator/>}>
+    description={preview ? 'Fit and evaluate models on synthetic articles and price history. Review all three results before activation.' : 'Inspect run history, model versions and training parameters.'}
+    action={preview && <Badge tone="demo">Synthetic data</Badge>}>
+    <button type="button" className="button button-primary" disabled={busy || loading}
+      onClick={train}>{busy ? 'Training models...' : 'Train synthetic models'}</button>
+    {message && <p role="status">{message}</p>}
     {loading && <ResourceState kind="loading" message="Loading training runs…"/>}
     {error && <ResourceState kind="error" message="Training runs could not be loaded." onRetry={refresh}/>}
     {!loading && !error && data && (!run ? <ResourceState kind="empty" message="No model training runs are recorded."/> : <>
       <Panel title="Run history" subtitle="Started and finished times are shown in Pakistan Standard Time.">
         <DataTable caption="Model training run history" rows={data.runs} rowKey={item => item.id} columns={[
-          { header: 'Run', cell: item => <strong>{item.id}</strong> },
+          { header: 'Run', cell: item => <strong>{item.id.slice(0,8)}</strong> },
           { header: 'Feature', cell: item => featureLabels[item.feature] },
           { header: 'Model version', cell: item => item.modelVersion },
-          { header: 'Dataset', cell: item => <>{item.dataset} · {item.datasetVersion}</> },
+          { header: 'Dataset', cell: item => <>{item.dataset} · {item.datasetVersion.slice(0,12)}</> },
           { header: 'Started', cell: item => <ModelRunTime value={item.startedAt}/> },
           { header: 'State', cell: item => <ModelRunStatus status={item.status}/> },
         ]}/>
@@ -66,7 +82,7 @@ export function RunHistory({ adapter, preview }: ModelScreenProps) {
         <Field label="Training run">
           <select value={run.id} onChange={event => setRunId(event.target.value)}>
             {data.runs.map(item => <option key={item.id} value={item.id}>
-              {`${item.id} · ${featureLabels[item.feature]} · ${item.modelVersion}`}
+              {`${item.id.slice(0,8)} · ${featureLabels[item.feature]} · ${item.modelVersion}`}
             </option>)}
           </select>
         </Field>
@@ -99,10 +115,22 @@ export function ModelEvaluation({ adapter, preview }: ModelScreenProps) {
     ? data?.evaluations.filter(record => comparableEvaluations(evaluation, record)) ?? []
     : [];
   const comparison = comparisons.find(record => record.id === comparisonId);
+  const selected = data?.runs.find(item => item.id === evaluation?.runId);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  async function activate() {
+    setBusy(true);
+    setFailure('');
+    try {
+      await api.post('intelligence/activate', { runId: selected?.batchId });
+      refresh();
+    } catch (error) { setFailure(errorMessage(error)); }
+    finally { setBusy(false); }
+  }
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model evaluation"
-    description={preview ? 'Simulated model results for the documented evaluation metrics.' : 'Review evaluation periods, model versions and measured metrics.'}
-    action={preview && <PreviewIndicator/>}>
+    description={preview ? 'Measured on a small synthetic holdout. These scores cannot establish performance on real data.' : 'Review evaluation periods, model versions and measured metrics.'}
+    action={preview && <Badge tone="demo">Synthetic data</Badge>}>
     {loading && <ResourceState kind="loading" message="Loading model evaluations…"/>}
     {error && <ResourceState kind="error" message="Model evaluations could not be loaded." onRetry={refresh}/>}
     {!loading && !error && data && (!evaluation ? <ResourceState kind="empty" message="No model evaluations are recorded."/> : <>
@@ -143,6 +171,18 @@ export function ModelEvaluation({ adapter, preview }: ModelScreenProps) {
             }] : []),
             { header: 'Documented criterion', cell: metric => metric.criterion ?? 'Not specified' },
           ]}/> : <ResourceState kind="empty" message="No metrics are recorded for the selected evaluation."/>}
+      </Panel>
+      <Panel title="Synthetic batch review">
+        <div className="ml-model-content">
+          {data.evaluations.filter(item => data.runs.some(run => run.id === item.runId && run.batchId === selected?.batchId))
+            .map(item => <p key={item.id}>{featureLabels[item.feature]} {item.metrics.map(metric =>
+              metric.name+' '+number.format(metric.value)+' ('+metric.criterion+')').join(', ')}</p>)}
+          {selected?.batchId === data.activeId ? <p role="status">Active synthetic batch</p>
+            : selected?.eligible ? <button type="button" className="button button-primary" disabled={busy} onClick={activate}>
+              {busy ? 'Activating...' : 'Review and activate synthetic run'}</button>
+            : <p>Batch did not pass all synthetic checks.</p>}
+          {failure && <p role="alert">{failure}</p>}
+        </div>
       </Panel>
       <Panel title="Evaluation period">
         <div className="ml-model-content">

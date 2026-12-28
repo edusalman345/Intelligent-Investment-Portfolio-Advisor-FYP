@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { api } from '../api';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { PageLayout, PreviewIndicator } from '../foundation/Primitives';
-import { createNewsFixtureAdapter } from '../news/fixtures';
-import { createIntelligenceFixtureAdapter } from './fixtures';
+import { PageLayout } from '../foundation/Primitives';
+import { Badge } from '../ui';
+import type { IntelligenceAdapter, IntelligenceModels, IntelligenceSignals } from './model';
 import { ModelEvaluation, RunHistory } from './ModelScreens';
 import { IntelligenceOverview, SignalScreen } from './SignalScreens';
 import './intelligence.css';
@@ -24,14 +24,18 @@ const operatorTabs: readonly IntelligenceTab[] = [
 
 function OperatorAccessRequired() {
   return <PageLayout eyebrow="ML INTELLIGENCE" title="Operator access required"
-    description="Model training history and evaluation are available to administrators." action={<PreviewIndicator/>}>
+    description="Model training history and evaluation are available to administrators." action={<Badge tone="demo">Synthetic data</Badge>}>
       <Link className="button button-secondary" to={basePath}>Back to Intelligence</Link>
     </PageLayout>;
 }
 
+const adapter: IntelligenceAdapter = {
+  loadSignals: () => api.get<IntelligenceSignals>('intelligence/signals'),
+  loadModels: () => api.get<IntelligenceModels>('intelligence/models'),
+};
+
 export default function IntelligencePreview() {
   const { session } = useAuth();
-  const [adapter] = useState(() => createIntelligenceFixtureAdapter(createNewsFixtureAdapter()));
   const operator = session.user?.role === 'ADMIN';
   const tabs = operator ? [...signalTabs, ...operatorTabs] : signalTabs;
   return <>
