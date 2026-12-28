@@ -32,6 +32,11 @@ async function interceptSession(page: Page, role: 'INVESTOR' | 'ADMIN' | null) {
       await route.fulfill({ json: { data: session } });
       return;
     }
+    // Links into functional modules now make protected reads outside the M7 preview.
+    if (request.method() === 'GET' && /^\/api\/v1\/(news|intelligence)(?:\/|$)/.test(path)) {
+      await route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE', message: 'Preview test' } } });
+      return;
+    }
     unexpected.push(`${request.method()} ${path}`);
     await route.abort();
   });

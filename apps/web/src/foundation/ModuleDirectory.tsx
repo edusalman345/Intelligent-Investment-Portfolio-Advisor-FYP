@@ -17,15 +17,15 @@ export function ModuleDirectory() {
         <h2>{group.label}</h2>
         <ul className="module-grid">
           {group.modules.map(module => <li key={module.id} className="module-card">
-            <div className="module-card-top"><h3>{module.title}</h3><Badge>{module.liveRoute ? 'Available' : 'Planned'}</Badge></div>
+            <div className="module-card-top"><h3>{module.title}</h3><Badge>{module.liveRoute ? 'Available' : module.milestone === 'P1 Final' ? 'Synthetic data' : 'Planned'}</Badge></div>
             <details>
               <summary>Features</summary>
               <ul className="module-features">{module.features.map(feature => <li key={feature.id}>{feature.name}</li>)}</ul>
             </details>
             {module.liveRoute && <TextLink to={module.liveRoute}>Open {module.title}</TextLink>}
-            {import.meta.env.DEV && module.id === 4 && <TextLink to="/intelligence">Open Intelligence preview</TextLink>}
-            {import.meta.env.DEV && module.id === 5 && <TextLink to="/news">Open News preview</TextLink>}
-            {import.meta.env.DEV && module.id === 6 && <TextLink to="/events">Open Event Detection preview</TextLink>}
+            {module.id === 4 && <TextLink to="/intelligence">Open Intelligence</TextLink>}
+            {module.id === 5 && <TextLink to="/news">Open News</TextLink>}
+            {module.id === 6 && <TextLink to="/events">Open Event Detection</TextLink>}
             {import.meta.env.DEV && module.id === 7 && <TextLink to="/relevance">Open Impact Relevance preview</TextLink>}
             {import.meta.env.DEV && module.id === 8 && <TextLink to="/risk">Open Portfolio Risk preview</TextLink>}
             {import.meta.env.DEV && module.id === 9 && <TextLink to="/forecasts">Open Forecasting preview</TextLink>}
