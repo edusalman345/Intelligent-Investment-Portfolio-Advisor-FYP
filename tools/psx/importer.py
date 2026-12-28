@@ -1,4 +1,4 @@
-"""C.1 only accepts internally generated, hash-pinned synthetic workbook pairs."""
+"""The fixture CLI accepts only generated files. The academic entry point authenticates its own inputs."""
 import argparse
 from collections import Counter
 from contextlib import contextmanager
@@ -49,7 +49,7 @@ def inputs(revision):
 
 
 def parse(files, sink=None):
-    """Bounded to a pinned synthetic fixture. Store only key digests for duplicate detection."""
+    """Caller must authenticate the bounded pair. Store only key digests for duplicate detection."""
     stats, sheets, seen = Counter(dict.fromkeys(CLASSES, 0)), {}, {}
     # A single digest suffices until a key has conflicting representations.
     variants = {}
@@ -104,7 +104,7 @@ def stage(db, files):
     return stats, sheets
 
 
-def persist(db, rid, files, hashes, sheets):
+def persist(db, rid, files, hashes, sheets, *, versions=VERSIONS, names=None):
     for role, path in files.items():
         file_id = uuid4()
         db.execute("""
@@ -113,8 +113,9 @@ def persist(db, rid, files, hashes, sheets):
                size_bytes,sheet_manifest,observation_count)
             SELECT %s,source_id,run_id,%s,%s,%s,%s,%s,%s
             FROM psx_private.dataset_releases WHERE source_id=%s
-        """, (file_id, role, path.name, hashes[role], path.stat().st_size,
-              Jsonb({"sheets": dict(sheets[role]), "versions": VERSIONS}),
+        """, (file_id, role, names[role] if names else path.name, hashes[role],
+              len(path) if isinstance(path, bytes) else path.stat().st_size,
+              Jsonb({"sheets": dict(sheets[role]), "versions": versions}),
               sum(sheets[role].values()), rid))
         columns = ",".join(FIELDS)  # static allowlist, no workbook text
         db.execute(f"""

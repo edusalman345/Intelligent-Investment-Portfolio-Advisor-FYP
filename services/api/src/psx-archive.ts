@@ -67,5 +67,22 @@ export function archiveRouter(reader: ReturnType<typeof localReader>) {
       throw new HttpError(503,'HISTORY_UNAVAILABLE','Historical observations are unavailable.');
     }
   });
+  router.get('/intelligence/psx-report', requireAdmin, async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    if (!reader || req.auth?.user.id !== reader.account) {
+      res.json({data:null});
+      return;
+    }
+    const client = await reader.pool.connect();
+    try {
+      await client.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
+      await client.query('SET LOCAL ROLE psx_reader');
+      const result = await client.query('SELECT report FROM psx_private.current_reports ORDER BY asset_id LIMIT 1');
+      await client.query('COMMIT');
+      res.json({data:result.rows[0]?.report ?? null});
+    } finally {
+      client.release(true);
+    }
+  });
   return router;
 }

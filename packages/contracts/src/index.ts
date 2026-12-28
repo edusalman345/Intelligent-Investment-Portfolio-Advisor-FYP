@@ -24,3 +24,19 @@ export interface PsxArchive {
   instruments: { id: string; symbol: string; series: 'STOCKWISE' | 'KSE100' | 'KSEALL'; synthetic: boolean }[];
   observations: { date: string; close: string; volume: string | null }[];
 }
+
+export interface HistoricalReport {
+  symbol: string;
+  version: string;
+  asOf: string;
+  trend: string;
+  change: number;
+  eligible: number;
+  observations: number;
+  alert: boolean;
+  seconds: number;
+  window: number;
+  partitions: Record<'train' | 'validation' | 'test', {
+    start: string; end: string; size: number; alerts: number; baseline: number; both: number;
+  }>;
+}

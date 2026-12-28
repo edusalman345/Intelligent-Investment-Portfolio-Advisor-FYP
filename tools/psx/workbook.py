@@ -1,4 +1,4 @@
-"""Stream the approved synthetic worksheet layouts, retaining exceptional cell states."""
+"""Stream the approved worksheet layouts, retaining exceptional cell states."""
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
@@ -33,6 +33,9 @@ def _structure(book, role):
         name = part.filename
         _require(not part.flag_bits & 1 and part.compress_type in (ZIP_DEFLATED, ZIP_STORED))
         _require(not name.startswith("/") and ".." not in name and "\\" not in name)
+        if part.is_dir():
+            _require(part.file_size == 0)
+            continue
         _require(name.endswith((".xml", ".rels")) and "externalLinks" not in name)
         _require(part.file_size <= 200 * max(1, part.compress_size))
         if not name.startswith("xl/worksheets/sheet"):
@@ -202,7 +205,7 @@ def _sheet(stream, sheet, headers, strings, epoch1904):
 
 
 def rows(path: Path | bytes, role: str):
-    """Read only caller-authenticated synthetic inputs. No archive extraction."""
+    """Read only caller-authenticated inputs. No archive extraction."""
     size = len(path) if isinstance(path, bytes) else path.stat().st_size
     _require(role in HEADERS and size <= 64 * 1024**2)
     with ZipFile(BytesIO(path) if isinstance(path, bytes) else path) as book:
