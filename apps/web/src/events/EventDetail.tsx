@@ -59,6 +59,7 @@ function EvidenceItem({ dataset, reference, compact }: {
         <p>{article.source} &middot; Published <EventTime value={article.publishedAt}/></p>
         {article.canonicalId !== article.id && <p>Repeated coverage grouped in Financial News</p>}
         {reference.excerpt && <blockquote className="event-detail-excerpt">{reference.excerpt}</blockquote>}
+        {reference.trigger && <p>Trigger in {reference.trigger.field} &middot; characters {reference.trigger.start + 1}&ndash;{reference.trigger.end}</p>}
       </>}
     </>;
   }
@@ -216,7 +217,7 @@ export function EventDetail({ dataset, event, preview }: {
     heading.focus({ preventScroll: true });
   }, [event.id, navigationType]);
 
-  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview && <PreviewIndicator/>}>
+  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview ? <PreviewIndicator/> : <Badge>Synthetic data</Badge>}>
     <div className="event-detail">
       <nav className="event-detail-nav" aria-label="Event detail sections">
         <Link className="text-link" to="/events/feed">Back to events feed</Link>

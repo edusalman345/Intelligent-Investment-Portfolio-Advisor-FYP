@@ -1,12 +1,10 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { Link, NavLink, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
-import { AssetSelector, FilterBar, FinancialMetric, PageLayout, PreviewIndicator, ResourceState } from '../foundation/Primitives';
+import { useCallback, type ReactNode } from 'react';
+import { Link, NavLink, Route, Routes, useParams, useSearchParams, useLocation } from 'react-router-dom';
+import { AssetSelector, FilterBar, FinancialMetric, PageLayout, ResourceState } from '../foundation/Primitives';
 import { useResource } from '../hooks';
-import { createIntelligenceFixtureAdapter } from '../intelligence/fixtures';
-import { createNewsFixtureAdapter } from '../news/fixtures';
+import { api } from '../api';
 import { Badge, Field, Notice, Panel } from '../ui';
 import { EventDetail } from './EventDetail';
-import { createEventFixtureAdapter } from './fixtures';
 import {
   compareEventsByRecency, eventDetailsPath, eventStatusLabels, filterEvents, formatEventTime,
   type DetectedEvent, type EventAdapter, type EventDataset,
@@ -15,7 +13,7 @@ import './events.css';
 
 function previewPage(title: string, description: string, children: ReactNode, action?: ReactNode) {
   return <PageLayout eyebrow="EVENT DETECTION ENGINE" title={title} description={description}
-    action={<div className="events-page-actions"><PreviewIndicator/>{action}</div>}>{children}</PageLayout>;
+    action={<div className="events-page-actions"><Badge>Synthetic data</Badge>{action}</div>}>{children}</PageLayout>;
 }
 
 function EventCards({ events, data }: { events: readonly DetectedEvent[]; data: EventDataset }) {
@@ -147,7 +145,7 @@ function Feed({ data }: { data: EventDataset }) {
 function DetailRoute({ data }: { data: EventDataset }) {
   const { id } = useParams();
   const event = data.events.find(item => item.id === id);
-  return event ? <EventDetail dataset={data} event={event} preview/>
+  return event ? <EventDetail dataset={data} event={event} preview={!data.synthetic}/>
     : previewPage('Event unavailable', 'This event record could not be found.', <Link className="text-link" to="/events/feed">Back to events feed</Link>);
 }
 
@@ -171,7 +169,20 @@ function EventsWorkspace({ adapter }: { adapter: EventAdapter }) {
   </>;
 }
 
+const eventsApi: EventAdapter = { loadEvents: () => api.get<EventDataset>('events') };
+
+// M7-M12 development previews reference their original example IDs. They never
+// substitute for a failed API request or appear in the functional events feed.
+const legacyDetail = import.meta.env.DEV ? {
+  async loadEvents() {
+    const [{ createEventFixtureAdapter }, { createIntelligenceFixtureAdapter }, { createNewsFixtureAdapter }] =
+      await Promise.all([import('./fixtures'), import('../intelligence/fixtures'), import('../news/fixtures')]);
+    return createEventFixtureAdapter(createIntelligenceFixtureAdapter(createNewsFixtureAdapter())).loadEvents();
+  },
+} : null;
+
 export default function EventsPreview() {
-  const [adapter] = useState(() => createEventFixtureAdapter(createIntelligenceFixtureAdapter(createNewsFixtureAdapter())));
-  return <EventsWorkspace adapter={adapter}/>;
+  const { pathname } = useLocation();
+  const example = legacyDetail && /^\/events\/(energy-briefing|energy-wire-review|bank-deposit-note|pso-volume-observation|cement-freight-note|technology-dispatch|cement-screening-attempt)$/.test(pathname);
+  return <EventsWorkspace key={example ? 'example' : 'api'} adapter={example && legacyDetail ? legacyDetail : eventsApi}/>;
 }

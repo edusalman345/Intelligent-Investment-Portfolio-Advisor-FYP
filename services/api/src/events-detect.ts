@@ -1,0 +1,173 @@
+import type {
+  DetectedEvent, EventEntity, EventEvidenceRef, EventRelation, EventSignificance,
+  EventType, NewsArticle, NewsAsset, NewsFeed,
+} from '@ifms/contracts';
+
+export const detectorVersion = 'english-rules-1.2';
+type Rule = { topic: string; pattern: RegExp; labels: EventType[]; points: number };
+const rules: Rule[] = [
+  { topic: 'Dividend', pattern: /\b(?:cash |interim |final )?dividend\b/i, labels: ['Company development'], points: 35 },
+  { topic: 'Results', pattern: /\b(?:profit|earnings|loss|revenue)\b/i, labels: ['Company development'], points: 30 },
+  { topic: 'Supply', pattern: /\b(?:supply agreement|supply contract)\b/i, labels: ['Company development', 'Sector development'], points: 25 },
+  { topic: 'Policy rate', pattern: /\b(?:policy|interest) rate\b/i, labels: ['Monetary policy'], points: 55 },
+  { topic: 'Market movement', pattern: /\b(?:trading volume|index|shares)\b/i, labels: ['Market activity'], points: 25 },
+  { topic: 'Disclosure', pattern: /\b(?:filing|disclosure|statement)\b/i, labels: [], points: 0 },
+];
+
+const assertion = /\b(?:announc(?:ed|es)|report(?:ed|s)|declar(?:ed|es)|rais(?:ed|es)|cut|cuts|held|signed|signs|approv(?:ed|es)|issued|filed|rose|fell|surged|dropped|increased|decreased)\b/i;
+const uncertain = /\b(?:not|no|denied|would|could|should|may|might|if|plan(?:s|ned)?|possible|expects?|expected|forecast|rumou?r|opinion|scenario|likely|potential)\b/i;
+
+const dictionary: readonly [string, string, EventEntity['kind'], RegExp][] = [
+  ['SBP', 'State Bank of Pakistan', 'Organization', /\b(?:State Bank of Pakistan|SBP)\b/i],
+  ['PSX', 'Pakistan Stock Exchange', 'Organization', /\b(?:Pakistan Stock Exchange|PSX)\b/i],
+  ['rate', 'Policy rate', 'Economic', /\b(?:policy|interest) rate\b/i],
+  ['banking', 'Banking', 'Sector', /\bbanking\b/i],
+  ['energy', 'Energy', 'Sector', /\b(?:energy|fuel)\b/i],
+  ['cement', 'Cement', 'Sector', /\bcement\b/i],
+  ['technology', 'Technology', 'Sector', /\btechnology\b/i],
+];
+const issuers: Record<string, RegExp> = {
+  PSO: /\b(?:PSO|Pakistan State Oil(?: Company Limited)?)\b/i,
+  HBL: /\b(?:HBL|Habib Bank Limited)\b/i,
+  LUCK: /\b(?:LUCK|Lucky Cement(?: Limited)?)\b/,
+  SYS: /\b(?:SYS|Systems Limited)\b/,
+  OGDC: /\b(?:OGDC|Oil (?:and|&) Gas Development Company(?: Limited)?)\b/i,
+};
+
+function resolveEntities(text: string, field: 'title' | 'summary', base: number, assets: readonly NewsAsset[]) {
+  const entities: EventEntity[] = [];
+  const mentions: NonNullable<DetectedEvent['mentions']>[number][] = [];
+  function add(match: RegExpExecArray, entity: EventEntity) {
+    const start = match.index + base;
+    mentions.push({ entityId: entity.id, field, start, end: start + match[0].length });
+    entities.push(entity);
+  }
+  const defaults = { status: 'resolved', candidateAssetIds: [], note: null, assetId: null } as const;
+  for (const [symbol, alias] of Object.entries(issuers)) {
+    const match = alias.exec(text);
+    if (!match) continue;
+    const candidates = assets.filter(asset => asset.symbol === symbol);
+    const asset = candidates.length === 1 ? candidates[0] : undefined;
+    add(match, {
+      id: 'issuer-' + symbol, name: asset?.name ?? symbol, kind: 'Company',
+      assetId: asset?.id ?? null, candidateAssetIds: asset ? [] : candidates.map(item => item.id),
+      status: asset ? 'resolved' : candidates.length ? 'ambiguous' : 'unresolved',
+      note: asset ? null : 'No unique match in the source catalog.',
+    });
+  }
+  for (const [id, name, kind, pattern] of dictionary) {
+    const match = pattern.exec(text);
+    if (match) add(match, { ...defaults, id, name, kind });
+  }
+  if (!entities.some(item => item.kind === 'Company' || item.kind === 'Organization')) {
+    const unknown = /\b[A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+){0,2} (?:Limited|Corp|Ltd)\b/.exec(text);
+    const ambiguous = /\b(?:Habib Bank|Systems|Lucky)\b/i.exec(text);
+    const match = unknown ?? ambiguous;
+    if (match) add(match, { ...defaults, id: 'unknown-' + match[0], name: match[0], kind: 'Company',
+      status: unknown ? 'unresolved' : 'ambiguous', note: 'No verified asset link.' });
+  }
+  return { entities, mentions };
+}
+
+function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string | null, scoped: boolean, cutoff: string): EventSignificance {
+  // Source variants are repeated coverage, never independent confirmation.
+  const points = rule.points + (scoped ? 15 : 0) + (quantified ? 10 : 0);
+  const score = rule.labels.length && scoped ? points / 100 : null;
+  return {
+    score, level: score === null ? null : score >= .7 ? 'High' : score >= .4 ? 'Moderate' : 'Low',
+    confidence: score === null ? null : quantified ? .65 : .5,
+    version: 'general-1', assessedAt: cutoff,
+    note: 'Rule weights use the reported category, scope and presence of a measured change. No independent market confirmation.',
+    factors: [
+      { name: 'Source quality', assessment: 'Synthetic article. Source reliability is unverified.', evidence },
+      { name: 'Corroboration', assessment: null, evidence: [] },
+      { name: 'Event category', assessment: rule.topic + ' (+' + rule.points + ' points)', evidence },
+      { name: 'Magnitude', assessment: quantified ? quantified + ' (+10 points)' : null, evidence: quantified ? evidence : [] },
+      { name: 'Available evidence', assessment: scoped ? 'Resolved entity (+15 points)' : null, evidence },
+    ],
+  };
+}
+
+// The source only states a Pakistan calendar date. Do not invent a clock time.
+function occurrenceDate(text: string, cutoff: string) {
+  const date = /^\s*On (\d{4}-\d{2}-\d{2}),/i.exec(text)?.[1];
+  if (!date) return null;
+  const time = Date.parse(date + 'T00:00:00Z');
+  return Number.isFinite(time) && new Date(time).toISOString().startsWith(date)
+    && time - 5 * 3600000 <= Date.parse(cutoff) ? date : null;
+}
+
+function available(article: NewsArticle, cutoff: number) {
+  return [article.discoveredAt, article.ingestedAt, article.publishedAt].every(date => date === null || Date.parse(date) <= cutoff);
+}
+
+export function detectEvents(feed: NewsFeed, cutoff: string) {
+  if (feed.synthetic !== true) throw new Error('Only synthetic news is accepted.');
+  const records: { event: DetectedEvent; entities: EventEntity[]; articleId: string }[] = [];
+  for (const { canonical: article, duplicates } of feed.groups) {
+    if (!available(article, Date.parse(cutoff))) continue;
+    const seen = new Set<string>();
+    for (const field of ['summary', 'title'] as const) {
+      for (const sentence of article[field].matchAll(/(?:[^.!?;]|\.(?=\d))+[.!?;]?/g)) {
+        const text = sentence[0];
+        if (!assertion.test(text) || uncertain.test(text) || text.endsWith('?')) continue;
+        const { entities, mentions } = resolveEntities(text, field, sentence.index, feed.assets);
+        const scoped = entities.some(entity => entity.status === 'resolved' && entity.kind !== 'Sector');
+        for (const rule of rules) {
+          const match = rule.pattern.exec(text);
+          if (!match || seen.has(rule.topic)) continue;
+          seen.add(rule.topic);
+          const start = sentence.index + match.index;
+          const evidence: EventEvidenceRef[] = [
+            { kind: 'article', id: article.id, excerpt: match[0], trigger: { field, start, end: start + match[0].length } },
+            ...duplicates.filter(alias => available(alias, Date.parse(cutoff))).map(alias => ({ kind: 'article' as const, id: alias.id })),
+          ];
+          const quantified = text.split(/\band\b/i).find(part => rule.pattern.test(part))?.match(/\b\d+(?:\.\d+)?(?:%(?!\w)| basis points\b)/i)?.[0] ?? null;
+          const confidence = scoped ? .85 : .45;
+          const identified = scoped && rule.labels.length > 0;
+          records.push({
+            articleId: article.id, entities,
+            event: {
+              id: article.id + '-' + rule.topic.toLowerCase().replaceAll(' ', '-'),
+              title: rule.topic + ' - ' + article.title, summary: text.trim(),
+              occurredAt: occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
+              status: identified ? 'identified' : 'insufficient',
+              statusNote: identified ? null : 'Insufficient evidence to resolve the subject or assign a supported event type.',
+              classifications: rule.labels.map(label => ({ label, confidence, method: 'Assertion and trigger rules', version: detectorVersion })),
+              assetIds: entities.flatMap(entity => entity.assetId ? [entity.assetId] : []),
+              entityIds: entities.map(entity => entity.id), mentions, evidence,
+              significance: assessment(rule, evidence, quantified, scoped, cutoff),
+            },
+          });
+        }
+      }
+    }
+  }
+  return records;
+}
+
+export function relateEvents(events: readonly DetectedEvent[], articles: readonly NewsArticle[]): EventRelation[] {
+  const byId = new Map(articles.map(article => [article.id, article]));
+  const relations: EventRelation[] = [];
+  for (const first of events) {
+    for (const second of events) {
+      if (first.id >= second.id) continue;
+      const left = byId.get(first.evidence[0]?.id ?? '');
+      const right = byId.get(second.evidence[0]?.id ?? '');
+      if (!left || !right) continue;
+      const delta = Math.abs(Date.parse(left.publishedAt ?? left.discoveredAt) - Date.parse(right.publishedAt ?? right.discoveredAt));
+      if (delta > 30 * 86400000) continue;
+      const shared = first.assetIds.find(id => second.assetIds.includes(id));
+      const same = left.id === right.id;
+      if (!same && !shared) continue;
+      relations.push({
+        fromEventId: first.id, toEventId: second.id,
+        type: same ? 'Same development' : 'Shared entity',
+        confidence: same ? .9 : delta < 7 * 86400000 ? .75 : .55,
+        note: same ? 'Reported together in one canonical article.' : 'Shared asset ' + shared + ' within 30 days. No causal claim.',
+        evidence: (same ? [left] : [left, right]).map(article => ({ kind: 'article', id: article.id })),
+      });
+    }
+  }
+  return relations;
+}
