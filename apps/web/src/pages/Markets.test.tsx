@@ -17,13 +17,28 @@ const assets: Asset[] = [
 beforeEach(() => {
   auth.session.user.role = 'ADMIN';
   vi.mocked(api.get).mockImplementation(async <T,>(path: string): Promise<T> => {
-    const value = path === 'assets' ? assets : path === 'market/status' ? { provider: 'Synthetic demo fixtures', configured: true, isDemo: true } : [];
+    const value = path === 'market/psx-history' ? null : path === 'assets' ? assets : path === 'market/status' ? { provider: 'Synthetic demo fixtures', configured: true, isDemo: true } : [];
     return value as T;
   });
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('market administration', () => {
+  it('keeps reviewed index levels and missing volume separate from the asset catalog', async () => {
+    vi.mocked(api.get).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === 'market/psx-history') return {
+        instruments:[{ id:'index', symbol:'TEST-INDEX', series:'KSE100', synthetic:true }],
+        observations:[{ date:'2024-03-14', close:'12345.6700', volume:null }],
+      } as T;
+      return (path === 'assets' ? assets : path === 'market/status' ? {isDemo:true} : []) as T;
+    });
+    render(<MemoryRouter><MarketsPage/></MemoryRouter>);
+    expect(await screen.findByText('Synthetic archive')).toBeVisible();
+    expect(screen.getByText('Close (points)')).toBeVisible();
+    expect(screen.getByText('12345.6700')).toBeVisible();
+    expect(screen.getByRole('cell', { name:'Unavailable' })).toBeVisible();
+    expect(screen.getByText('Apple Inc.')).toBeVisible();
+  });
   it('labels real-provider prices as end-of-day and never presents the synthetic-mode banner', async () => {
     auth.session.user.role = 'INVESTOR';
     vi.mocked(api.get).mockImplementation(async <T,>(path: string): Promise<T> => {
@@ -38,7 +53,7 @@ describe('market administration', () => {
   it('reloads visible quote and history after refreshing the selected asset without navigation',async()=> {
     let refreshed=false;
     vi.mocked(api.get).mockImplementation(async<T,>(path:string):Promise<T>=> {
-      const value=path==='assets' ? assets : path==='market/status' ? {provider:'fixture',configured:true,isDemo:true}
+      const value=path==='market/psx-history' ? null : path==='assets' ? assets : path==='market/status' ? {provider:'fixture',configured:true,isDemo:true}
         : path===`assets/${assets[1]!.id}` ? assets[1]
         : path.endsWith('/quote') ? {price:refreshed?'130':'100',currency:'USD',asOf:'2026-01-01T00:00:00Z',ingestedAt:refreshed?'2026-01-02T00:00:00Z':'2026-01-01T00:00:00Z',volume:null,isDemo:true,source:'fixture'}
         : path.includes('/history?') ? [{time:'2026-01-01T00:00:00Z',open:'100',high:'130',low:'99',close:refreshed?'130':'100',volume:null,isDemo:true,source:'fixture'}] : [];
@@ -81,6 +96,7 @@ describe('market administration', () => {
     expect(screen.queryByLabelText('Asset to refresh')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refresh data' })).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('market/runs');
+    expect(api.get).not.toHaveBeenCalledWith('market/psx-history');
   });
 });
 

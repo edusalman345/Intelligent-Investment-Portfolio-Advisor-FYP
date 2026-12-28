@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+import { loginModuleUser } from './module-user';
+
+test('approved archive is scoped to one admin and displays reviewed historical fields', async ({ page }) => {
+  test.skip(!process.env.PSX_READER_ACCOUNT, 'Use the disposable archive-browser harness');
+  await loginModuleUser(page, 'INVESTOR');
+  const path = '/api/v1/market/psx-history';
+  expect((await page.request.get(path)).status()).toBe(403);
+  await loginModuleUser(page, 'ADMIN');
+  expect((await (await page.request.get(path)).json()).data).toBeNull();
+  await loginModuleUser(page, 'ADMIN', process.env.PSX_READER_ACCOUNT);
+  expect((await page.request.get(path + '?asset=invalid')).status()).toBe(400);
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toContain('no-store');
+  await page.goto('/markets');
+  await expect(page.getByText('Synthetic archive', {exact:true})).toBeVisible();
+  const selector = page.getByLabel('Historical instrument');
+  await selector.selectOption({ label:'SYN1' });
+  const close = page.getByRole('columnheader', {name:'Close (PKR)', exact:true});
+  await expect(close).toBeVisible();
+  await expect(page.getByText(/Latest available trading date/)).toBeVisible();
+  let resume!: () => void;
+  const delayed = new Promise<void>(resolve => { resume = resolve; });
+  await page.route('**/market/psx-history?*', async route => { await delayed; await route.continue(); });
+  await selector.selectOption({ label:'KSE100' });
+  await expect(close).toHaveCount(0);
+  resume();
+  await expect(page.getByRole('columnheader', {name:'Close (points)', exact:true})).toBeVisible();
+});

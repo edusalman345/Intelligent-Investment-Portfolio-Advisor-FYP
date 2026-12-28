@@ -1,14 +1,23 @@
 # IIPA project context
 
-## Current task, 2026-12-28
+## Current task, 2026-12-29
 
-Resume in .tmp/real on feature/real-market-evidence, stacked on #9 at
-39f7a36. Compare 97be286..HEAD and inspect local edits. See the
-[functional results](docs/REAL_DATA_CHECKPOINT.md), [source setup](docs/NEWS_SOURCES.md)
-and [custody checklist](docs/PSX_LOCAL_CUSTODY.md). Only disposable
-databases changed. Check draft CI and obtain human security and DBA review.
-Official files remain locked pending C.3 controls and fresh authorization.
-Do not start M7-M9, merge or deploy. Earlier next-task notes are historical.
+Resume in .tmp/academic on feature/local-psx-academic. Draft #10 baseline
+6b336bc. Compare b3a4350..HEAD and inspect working changes. See the
+[archive handoff](docs/PSX_ACADEMIC.md) for policy f6da969, application
+c41b8e8, tests b3a4350 and validation. Local encryption is optional subject
+to the grant. Only generated PSX data was exercised on disposable clusters.
+The public financial sentiment benchmark and World Bank smoke were repeated.
+
+Next verify the stacked draft and checks. Resolve [C.3 intake approvals](docs/PSX_C3_PREPARATION.md#conditions-before-any-official-dry-run)
+before accessing official files. The official importer and ML eligibility
+projection remain unimplemented. Keep the primary edits, proposed 003,
+all worktrees and persistent databases intact. No M7-M9, merge or deployment.
+
+## Previous public-data checkpoint
+
+See the [benchmark results](docs/REAL_DATA_CHECKPOINT.md) and
+[source setup](docs/NEWS_SOURCES.md). Earlier next-task notes are historical.
 
 ## Functional checkpoint | 2026-12-28
 

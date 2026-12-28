@@ -68,7 +68,21 @@ def exercise(port, token, args):
         env["PGPASSWORD"] = admin["password"]
         env["TEST_DATABASE_URL"] = url.replace("/psx_", "/app_")
         run(shutil.which("npm.cmd" if os.name == "nt" else "npm"), "run", "test:db", env=env)
-    if args.scale:
+    if args.archive_browser:
+        from demo import cli, review
+        release = cli("import", "--revision", 1)["release"]
+        review(release, discover=True)
+        cli("promote", "--target", release)
+        cli("activate", "--target", release)
+        with psycopg.connect(dbname="postgres", **admin) as c:
+            c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name.replace("psx_", "browser_"))))
+        env.pop("TEST_DATABASE_URL", None)
+        env.update(DATABASE_URL=url.replace("/psx_", "/browser_"), PGPASSWORD=admin["password"],
+                   PSX_READER_DATABASE=name, PSX_READER_ACCOUNT=str(uuid.uuid4()),
+                   PSX_READER_PORT=str(port), PSX_READER_PASSWORD=os.environ["PSX_TEST_READER"])
+        run(shutil.which("npm.cmd" if os.name == "nt" else "npm"), "run", "test:e2e", "--",
+            "psx-archive.spec.ts", env=env)
+    elif args.scale:
         run(sys.executable, "-u", HERE / "scale.py")
     elif args.demo:
         run(sys.executable, HERE / "demo.py")
@@ -81,6 +95,7 @@ def main():
     parser.add_argument("--app", action="store_true", help="Also run existing integration suite in a separate DB")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--scale", action="store_true", help="Validate the full synthetic release")
+    modes.add_argument("--archive-browser", action="store_true", help="Test the synthetic archive in Chrome")
     modes.add_argument("--demo", action="store_true", help="Run the synthetic lifecycle example")
     args = parser.parse_args()
     if not subprocess.check_output(["node", "-v"]).startswith(b"v24."):

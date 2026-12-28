@@ -10,12 +10,13 @@ import { createEventsRouter, refreshEvents } from './events.js';
 import { createIntelligenceRouter } from './intelligence.js';
 import { loadAuth } from './auth-context.js';
 import { createPortfolioRouter } from './portfolio.js';
+import { archiveRouter, type localReader } from './psx-archive.js';
 import { createMarketRouter } from './market.js';
 import { createSubscriptionRouter } from './subscriptions.js';
 import type { MarketProvider } from './market-provider.js';
 import { HttpError } from './errors.js';
 
-export function createApp(options: AuthRouterOptions & { marketProvider?: MarketProvider }) {
+export function createApp(options: AuthRouterOptions & { reader?: ReturnType<typeof localReader>; marketProvider?: MarketProvider }) {
   const { pool,config }=options;
   const app=express();
   app.disable('x-powered-by');
@@ -46,7 +47,7 @@ export function createApp(options: AuthRouterOptions & { marketProvider?: Market
     message:{error:{code:'RATE_LIMITED',message:'Too many requests. Retry shortly.'}}}));
   app.use('/api/v1/auth',rateLimit({windowMs:10*60_000,limit:60,standardHeaders:'draft-8',legacyHeaders:false,
     message:{error:{code:'AUTH_RATE_LIMITED',message:'Too many authentication requests. Retry later.'}}}));
-  app.use('/api/v1',loadAuth(pool),createAuthRouter(options),createPortfolioRouter({pool,config}),createMarketRouter({pool,config,provider:options.marketProvider}),createSubscriptionRouter(pool),
+  app.use('/api/v1',loadAuth(pool),createAuthRouter(options),createPortfolioRouter({pool,config}),archiveRouter(options.reader),createMarketRouter({pool,config,provider:options.marketProvider}),createSubscriptionRouter(pool),
     createNewsRouter(pool, refreshEvents), createIntelligenceRouter(pool), createEventsRouter(pool));
   app.use((_request,_response,next)=>next(new HttpError(404,'NOT_FOUND','Endpoint not found.')));
   const errorHandler: ErrorRequestHandler=(error,_request,response,_next)=> {

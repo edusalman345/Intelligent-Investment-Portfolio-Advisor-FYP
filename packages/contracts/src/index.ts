@@ -19,3 +19,8 @@ export * from './news.js';
 export * from './events.js';
 
 export * from './intelligence.js';
+
+export interface PsxArchive {
+  instruments: { id: string; symbol: string; series: 'STOCKWISE' | 'KSE100' | 'KSEALL'; synthetic: boolean }[];
+  observations: { date: string; close: string; volume: string | null }[];
+}

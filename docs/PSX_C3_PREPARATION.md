@@ -84,13 +84,15 @@ source-field review, publication or database authorization follows.
 
 ### Conditions before any official dry run
 
+Apply the [local academic storage policy](PSX_LOCAL_CUSTODY.md) to all steps below.
+
 1. Obtain written owner authorization specifically for local read, checksum,
    parsing, memory and temporary handling, aggregate reporting and retention.
-   Resolve permitted users, encryption, backups, disposal and incident response.
+   Resolve permitted users, applicable grant conditions, backups, disposal and incident response.
    Review processing rights independently of storage, demonstration, publishing,
    downstream analysis and ML rights.
 2. Obtain human security and database review. Confirm the private custody
-   directory ACLs, encrypted volumes, excluded logs and non-synced temp area.
+   directory ACLs, restricted storage, excluded logs and non-synced temp area.
    Exclude other writers. Require OS-specific safe file handles and path
    containment review before enabling any external root.
 3. In a separate reviewed change introduce an independent, authenticated
@@ -116,7 +118,7 @@ This is a design for a separately authorized installation. The executable
 are restricted to fresh synthetic clusters. Never point them at an existing
 database or remove the cluster guard.
 
-1. Prepare a dedicated local cluster and separate history database on encrypted
+1. Prepare a dedicated local cluster and separate history database on restricted local
    storage, with OS access limited to the custodian and service identity.
    Include data, WAL, logs, spill space, temporary directories and backups.
    Disable cloud sync and automatic collection of query text, parameters,
@@ -143,7 +145,7 @@ database or remove the cluster guard.
 5. Grant importer only staging, input insert columns, reconciliation reads
    and start/reconcile routines. Reviewer alone can inspect custody rows,
    resolve identities, record semantics, approve discovery and control release
-   transitions. Reader gets only the history and discoverable views under
+   transitions. Reader gets only the history, discoverable and derived archive views under
    READ COMMITTED. Deny the ordinary app access to the dedicated database
    by default. The test app intentionally connects with broad public DML
    to prove RLS denies PSX assets, sources, quotes, bars, runs and issues.
@@ -152,7 +154,7 @@ database or remove the cluster guard.
    Revoke the release, block new connections, terminate affected sessions
    under the incident plan and rotate credentials if compromised. Already
    delivered results cannot be recalled. Preserve a restricted audit trail.
-7. Before an approved change, take an encrypted consistent backup only if
+7. Before an approved change, take a restricted consistent backup only if
    the license permits it. Record retention, protected keys, deletion date,
    recovery objectives and restore-test results. Restore into an isolated
    approved target with network and reader access disabled. Verify ledger,

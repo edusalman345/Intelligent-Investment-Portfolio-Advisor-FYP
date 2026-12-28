@@ -1,8 +1,9 @@
 # Start here in a fresh Codex session
 
-Use .tmp/real and read [current context](../PROJECT_CONTEXT.md),
-[results](REAL_DATA_CHECKPOINT.md) and [custody gates](PSX_LOCAL_CUSTODY.md).
-Compare 97be286..HEAD. No official access, merge, deployment or M7-M9.
+Use .tmp/academic and read [current context](../PROJECT_CONTEXT.md),
+[archive handoff](PSX_ACADEMIC.md) and [local custody](PSX_LOCAL_CUSTODY.md).
+Compare b3a4350..HEAD and inspect local edits. No official file access
+until remaining approvals are verified. No merge, deployment or M7-M9.
 
 ## Historical draft 9 instructions
 

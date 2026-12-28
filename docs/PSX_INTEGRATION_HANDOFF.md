@@ -1,5 +1,9 @@
 # PSX integration handoff
 
+2026-12-29 update. The [local policy](PSX_LOCAL_CUSTODY.md) makes encryption
+optional unless binding terms require it. See the [archive handoff](PSX_ACADEMIC.md)
+for migration 010, the reader, preprocessing and outstanding intake approvals.
+
 2026-12-28 update. See [custody preflight](PSX_LOCAL_CUSTODY.md) and
 [public-source work](REAL_DATA_CHECKPOINT.md). C.3 remains locked.
 
@@ -100,7 +104,7 @@ The earlier notes below predate 005. Use the C.3 report for current rules.
   and SYSTEM access. Keep local Git exclusions and PR #5 protections.
   No revalidation of ACLs or source bytes during this checkpoint. Exclude
   workbooks, extracts, secrets and private metadata from Git, Docker contexts,
-  packages, CI, logs and artifacts. Confirm encryption and backup arrangements.
+  packages, CI, logs and artifacts. Apply [local custody](PSX_LOCAL_CUSTODY.md) and confirm backup arrangements.
 - **B.** The previously approved read-only local development ledger check
   found 001 and 002 with matching checksums and no 003. This says nothing
   about other environments. No standing database authorization. Preserve
