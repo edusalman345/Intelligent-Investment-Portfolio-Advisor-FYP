@@ -1,6 +1,14 @@
 # Start here in a fresh Codex session
 
-## Phase C.4 approval gate
+## M4, M5 and M6 functional branch
+
+Enter `.tmp/m456`. Read [AGENTS.md](../AGENTS.md), [context](../PROJECT_CONTEXT.md)
+and the [functional handoff](M4_M5_M6_FUNCTIONAL.md). Check branch, status,
+recent commits and `git diff --name-status 0832768 HEAD`. Verify latest PR
+checks and reviews. Preserve the other worktrees and proposed 003. Keep the
+official data, persistent database, merge and deployment gates closed.
+
+## Earlier Phase C.4 approval gate
 
 1. From the primary checkout enter `.tmp/psx-c4`. Read [AGENTS.md](../AGENTS.md),
    [project context](../PROJECT_CONTEXT.md) and the [handoff](PSX_INTEGRATION_HANDOFF.md).

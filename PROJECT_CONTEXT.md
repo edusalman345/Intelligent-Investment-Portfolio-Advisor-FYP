@@ -1,6 +1,21 @@
 # IIPA project context
 
-## Phase C.4 | Owner approval pending | 2026-12-26
+## M4 to M6 functional checkpoint | 2026-12-28
+
+Resume in `.tmp/m456` on `feature/m4-m6-functional`. Compare `0832768..HEAD`
+with [PR #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/8) on `feature/psx-c4-integration`.
+[Functional handoff](docs/M4_M5_M6_FUNCTIONAL.md) covers all 15 features,
+endpoints, commands, source choices, test results and limitations. M5
+`16b7215`, M4 `09b9ae0`, M6 `558e214` and integration `c69efc7` add
+migrations 006-008, real session-protected screens and synthetic processing.
+These supersede the earlier preview descriptions for M4-M6. M7-M12 remain
+development previews. Only disposable databases were used. No official
+access or persistent migration. Verify the [branch PR](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pulls?q=is%3Apr+head%3Afeature%2Fm4-m6-functional)
+and latest CI, then obtain independent human SQL and security reviews and
+owner approval. Real data rights and labeled evaluation remain open.
+Do not merge or deploy without explicit authorization.
+
+## Previous Phase C.4 | Owner approval pending | 2026-12-26
 
 Resume in `.tmp/psx-c4` on `feature/psx-c4-integration`. Compare
 `48dcfa3..HEAD` against `docs/p1-final-preflight`. [Draft #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/8)
