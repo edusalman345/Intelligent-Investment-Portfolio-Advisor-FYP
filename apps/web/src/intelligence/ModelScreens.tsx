@@ -8,7 +8,26 @@ import { api, errorMessage } from '../api';
 import { Badge, Field, Panel } from '../ui';
 import { ModelRunParameters, ModelRunStatus, ModelRunTime } from '../foundation/ModelRunDetails';
 import type { IntelligenceAdapter, IntelligenceModels } from './model';
+import benchmark from '../../../../services/analytics/benchmark.json';
 import './model-screens.css';
+
+function SentimentBenchmark({ evaluation = false }: { evaluation?: boolean }) {
+  const pct = (fraction: number) => (fraction * 100).toFixed(2) + '%';
+  return <Panel title="Financial sentiment benchmark" subtitle={benchmark.dataset + ' / ' + benchmark.version}>
+    <p>Human labels | {benchmark.train} training | {benchmark.validation} validation | {benchmark.test} test.
+      Selected by validation macro F1 - <strong>{benchmark.selected}</strong>.</p>
+    <p className="muted">Offline English sentence benchmark. Dates unavailable. Pakistan market performance is unknown.
+      The synthetic controls below cannot activate these models.</p>
+    {benchmark.models.map(model => <details key={model.name} open={model.name === benchmark.selected}>
+      <summary>{model.name} | {evaluation ? 'Test accuracy ' + pct(model.accuracy) : 'Validation F1 ' + pct(model.validationF1)}</summary>
+      {evaluation ? <>
+        <p>Macro precision {pct(model.precision)} | Recall {pct(model.recall)} | F1 {pct(model.f1)}</p>
+        <p>Confusion matrix by actual label. Predicted columns in order - {benchmark.labels.join(', ')}.</p>
+        {model.confusion.map((row, i) => <div key={i}>{benchmark.labels[i]} - {row.join(' / ')}</div>)}
+      </> : <p>Fit time {model.seconds} seconds</p>}
+    </details>)}
+  </Panel>;
+}
 
 type EvaluationRecord = IntelligenceModels['evaluations'][number];
 
@@ -60,14 +79,15 @@ export function RunHistory({ adapter, preview }: ModelScreenProps) {
   const run = data?.runs.find(item => item.id === runId) ?? data?.runs[0];
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model training runs"
-    description={preview ? 'Fit and evaluate models on synthetic articles and price history. Review all three results before activation.' : 'Inspect run history, model versions and training parameters.'}
-    action={preview && <Badge tone="demo">Synthetic data</Badge>}>
-    <button type="button" className="button button-primary" disabled={busy || loading}
-      onClick={train}>{busy ? 'Training models...' : 'Train synthetic models'}</button>
+    description={data?.syntheticEnabled === false ? 'Independent sentiment benchmark. Runtime training is unavailable for this archive.' : preview ? 'Fit and evaluate models on synthetic articles and price history. Review all three results before activation.' : 'Inspect run history, model versions and training parameters.'}
+    action={preview && data?.syntheticEnabled !== false && <Badge tone="demo">Synthetic data</Badge>}>
+    <SentimentBenchmark/>
+    {data?.syntheticEnabled !== false && <button type="button" className="button button-primary" disabled={busy || loading}
+      onClick={train}>{busy ? 'Training models...' : 'Train synthetic models'}</button>}
     {message && <p role="status">{message}</p>}
     {loading && <ResourceState kind="loading" message="Loading training runs…"/>}
     {error && <ResourceState kind="error" message="Training runs could not be loaded." onRetry={refresh}/>}
-    {!loading && !error && data && (!run ? <ResourceState kind="empty" message="No model training runs are recorded."/> : <>
+    {!loading && !error && data && data.syntheticEnabled !== false && (!run ? <ResourceState kind="empty" message="No model training runs are recorded."/> : <>
       <Panel title="Run history" subtitle="Started and finished times are shown in Pakistan Standard Time.">
         <DataTable caption="Model training run history" rows={data.runs} rowKey={item => item.id} columns={[
           { header: 'Run', cell: item => <strong>{item.id.slice(0,8)}</strong> },
@@ -129,11 +149,12 @@ export function ModelEvaluation({ adapter, preview }: ModelScreenProps) {
   }
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model evaluation"
-    description={preview ? 'Measured on a small synthetic holdout. These scores cannot establish performance on real data.' : 'Review evaluation periods, model versions and measured metrics.'}
-    action={preview && <Badge tone="demo">Synthetic data</Badge>}>
+    description={data?.syntheticEnabled === false ? 'Independent sentiment benchmark. Runtime training is unavailable for this archive.' : preview ? 'Measured on a small synthetic holdout. These scores cannot establish performance on real data.' : 'Review evaluation periods, model versions and measured metrics.'}
+    action={preview && data?.syntheticEnabled !== false && <Badge tone="demo">Synthetic data</Badge>}>
+    <SentimentBenchmark evaluation/>
     {loading && <ResourceState kind="loading" message="Loading model evaluations…"/>}
     {error && <ResourceState kind="error" message="Model evaluations could not be loaded." onRetry={refresh}/>}
-    {!loading && !error && data && (!evaluation ? <ResourceState kind="empty" message="No model evaluations are recorded."/> : <>
+    {!loading && !error && data && data.syntheticEnabled !== false && (!evaluation ? <ResourceState kind="empty" message="No model evaluations are recorded."/> : <>
       <FilterBar label="Evaluation selection">
         <Field label="Evaluation">
           <select value={evaluation.id} onChange={event => {

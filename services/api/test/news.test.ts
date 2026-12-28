@@ -38,3 +38,26 @@ test('categories abstain on ties and unsupported topics while duplicate matching
   assert.ok(!nearDuplicate(a,{ ...b, discoveredAt:'2026-12-20T04:00:00Z' }));
   assert.ok(!nearDuplicate(a,{ ...b, title:'A new supply agreement' }));
 });
+
+test('Pakistan approvals preserve title, separate date semantics and reject unrelated data', async () => {
+  const { projectReports } = await import('../src/news-world-bank.js');
+  const now = new Date('2026-02-10T00:00:00Z');
+  const item = {
+    id: 'P123456', countrycode: ['PK'], project_name: 'Example project',
+    boardapprovaldate: '2025-01-03T00:00:00Z',
+    url: 'https://projects.worldbank.org/en/projects-operations/project-detail/P123456',
+  };
+  const parse = (patch: object) => projectReports({ projects: { P123456: { ...item, ...patch } } }, now);
+  const article = parse({})[0]!;
+  assert.equal(article.title,item.project_name);
+  assert.equal(article.url,item.url);
+  assert.equal(article.publishedAt,null);
+  assert.equal(article.discoveredAt,now.toISOString());
+  assert.match(article.summary,/^On 2025-01-03, .*IIPA summary/);
+  assert.deepEqual(article.assetIds,[]);
+  for (const bad of [{ countrycode: ['US'] }, { id: 'P222222' }, { boardapprovaldate: '2027-01-03T00:00:00Z' },
+    { boardapprovaldate: '2025-02-30T00:00:00Z' }, { url: 'https://example.test' }]) {
+    assert.throws(() => parse(bad));
+  }
+  assert.ok((await readBatch('sample-market-desk',async () => ({ status:200, items:[article] }))).error);
+});

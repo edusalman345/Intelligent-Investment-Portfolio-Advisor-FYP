@@ -59,6 +59,7 @@ export interface TrendSignal extends SignalBase {
 export type Signal = SentimentSignal | AnomalySignal | TrendSignal;
 
 export interface IntelligenceSignals {
+  readonly synthetic?: boolean;
   readonly assets: readonly NewsAsset[];
   readonly evaluatedAt?: string | null;
   readonly signals: readonly Signal[];
@@ -98,6 +99,7 @@ export interface ModelEvaluation {
 }
 
 export interface IntelligenceModels {
+  readonly syntheticEnabled?: boolean;
   readonly activeId?: string | null;
   readonly runs: readonly ModelRun[];
   readonly evaluations: readonly ModelEvaluation[];

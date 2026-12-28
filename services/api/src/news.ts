@@ -7,6 +7,15 @@ import { requireAdmin, requireAuth, requireCsrf } from './auth-context.js';
 import { HttpError, parse } from './errors.js';
 import { assets, categorize, nearDuplicate, readBatch, sourceId, type Report, type SourceId } from './news-feed.js';
 
+export function newsProvenance() {
+  const mode = process.env.IIPA_NEWS_MODE;
+  if (mode === 'world-bank-pk' && ['development', 'test'].includes(process.env.NODE_ENV || 'development')) {
+    return 'world-bank-pk-v1';
+  }
+  if (!mode || mode === 'synthetic') return 'synthetic-v1';
+  throw new HttpError(503, 'SOURCE_UNAVAILABLE', 'This source is unavailable.');
+}
+
 const runColumns = `id, source_id AS "sourceId", started_at AS "startedAt", finished_at AS "finishedAt",
   status, received, accepted, duplicates, message`;
 
@@ -22,17 +31,23 @@ async function saveReport(client: PoolClient, source: SourceId, item: Report) {
         AND asset_ids && $3::text[]))
     ORDER BY (canonical_url=$1) DESC, ingested_at, id LIMIT 100`, [item.url,item.discoveredAt,item.assetIds]);
   const canonical = matches.rows.find(row => row.url === item.url || nearDuplicate(item,row));
-  const { category, confidence } = categorize(item);
+  // The institution name in the template is not evidence of a banking topic.
+  const real = source === 'world-bank-pk';
+  const { category, confidence } = categorize(real ? { title: item.title, summary: '' } : item);
   await client.query(`INSERT INTO news_articles
     (id,source_id,external_id,canonical_id,canonical_url,title,summary,category,category_method,
      category_confidence,asset_ids,published_at,discovered_at)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Keyword share v1',$9,$10,$11,$12)`,
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$13,$9,$10,$11,$12)`,
   [item.id, source, item.externalId, canonical?.id ?? null, item.url, item.title, item.summary,
-    category, confidence, item.assetIds, item.publishedAt, item.discoveredAt]);
+    category, confidence, item.assetIds, item.publishedAt, item.discoveredAt,
+    real ? 'Project title keyword share v1' : 'Keyword share v1']);
   return !canonical;
 }
 
 async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollectionRun> {
+  const provenance = newsProvenance();
+  const active = await pool.query('SELECT 1 FROM news_sources WHERE id=$1 AND enabled AND provenance=$2', [source, provenance]);
+  if (!active.rowCount) throw new HttpError(409,'SOURCE_UNAVAILABLE','This source is unavailable.');
   const started = new Date();
   const batch = await readBatch(source);
   const client = await pool.connect();
@@ -41,7 +56,7 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
     // Short critical section across sources to serialize canonical matching with inserts.
     await client.query('SELECT pg_advisory_xact_lock(7402306)');
     const allowed = await client.query(`SELECT 1 FROM news_sources
-      WHERE id=$1 AND enabled AND provenance='synthetic-v1' FOR UPDATE`, [source]);
+      WHERE id=$1 AND enabled AND provenance=$2 FOR UPDATE`, [source, provenance]);
     if (!allowed.rowCount) throw new HttpError(409,'SOURCE_UNAVAILABLE','This source is unavailable.');
 
     const received = batch.items?.length ?? 0;
@@ -65,11 +80,11 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
 
 async function sources(pool: Pool) {
   const result = await pool.query<NewsSource>(`SELECT id,name,description,health FROM news_sources
-    WHERE enabled AND provenance='synthetic-v1' ORDER BY name`);
+    WHERE enabled AND provenance=$1 ORDER BY name`, [newsProvenance()]);
   return result.rows;
 }
 
-// Full replay is bounded to three local feeds. External IDs make retries idempotent.
+// Only the selected source family participates in a replay.
 export async function collectNews(pool: Pool): Promise<void> {
   const enabled = new Set((await sources(pool)).map(source => source.id));
   for (const source of sourceId.options) if (enabled.has(source)) await collectSource(pool,source);
@@ -80,11 +95,12 @@ type Row = Omit<NewsArticle,'publishedAt'|'discoveredAt'|'ingestedAt'> & {
 };
 
 export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
+  const provenance = newsProvenance();
   const reports = await pool.query<Row>(`SELECT a.id,a.source_id AS "sourceId",a.canonical_id AS "canonicalId",
-    a.title,a.summary,a.category,a.category_method AS "categoryMethod",a.category_confidence AS "categoryConfidence",
+    a.canonical_url AS url,a.title,a.summary,a.category,a.category_method AS "categoryMethod",a.category_confidence AS "categoryConfidence",
     a.asset_ids AS "assetIds",a.published_at AS "publishedAt",a.discovered_at AS "discoveredAt",
     a.ingested_at AS "ingestedAt" FROM news_articles a JOIN news_sources s ON a.source_id=s.id
-    WHERE s.enabled AND s.provenance='synthetic-v1' ORDER BY a.discovered_at DESC, a.id`);
+    WHERE s.enabled AND s.provenance=$1 ORDER BY a.discovered_at DESC, a.id`, [provenance]);
 
   const duplicates = new Map<string, NewsArticle[]>();
   const canonical: NewsArticle[] = [];
@@ -97,7 +113,7 @@ export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
     else canonical.push(article);
   }
   const groups = canonical.map(article => ({ canonical: article, duplicates: duplicates.get(article.id) ?? [] }));
-  return { groups, sources: await sources(pool), categories: [...categories].sort(), assets, synthetic: true };
+  return { groups, sources: await sources(pool), categories: [...categories].sort(), assets: provenance === 'synthetic-v1' ? assets : [], synthetic: provenance === 'synthetic-v1' };
 }
 
 export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Promise<unknown>) {
@@ -107,7 +123,8 @@ export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Pro
   });
   router.get('/news/operations', requireAdmin, async (_req,res) => {
     const result = await pool.query<NewsCollectionRun>(`SELECT ${runColumns}
-      FROM news_collection_runs ORDER BY started_at DESC, id LIMIT 100`);
+      FROM news_collection_runs WHERE source_id IN (SELECT id FROM news_sources WHERE provenance=$1)
+      ORDER BY started_at DESC, id LIMIT 100`, [newsProvenance()]);
     res.json({ data: { sources: await sources(pool), runs: result.rows } });
   });
   router.get('/news/:id', requireAuth, async (req,res) => {

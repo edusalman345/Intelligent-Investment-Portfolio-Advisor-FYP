@@ -1,6 +1,6 @@
 import type { NewsAsset } from './news.js';
 
-export type EventType = 'Sector development' | 'Company development' | 'Market activity' | 'Monetary policy';
+export type EventType = 'Sector development' | 'Company development' | 'Market activity' | 'Monetary policy' | 'Development finance';
 export type EventStatus = 'identified' | 'conflicting' | 'insufficient' | 'failed';
 export type SignificanceLevel = 'Low' | 'Moderate' | 'High';
 
@@ -94,7 +94,7 @@ export interface MarketObservationEvidence {
 }
 
 export interface EventDataset {
-  readonly synthetic?: true;
+  readonly synthetic?: boolean;
   readonly events: readonly DetectedEvent[];
   readonly assets: readonly NewsAsset[];
   readonly articles: readonly {

@@ -3,9 +3,10 @@ import type {
   EventType, NewsArticle, NewsAsset, NewsFeed,
 } from '@ifms/contracts';
 
-export const detectorVersion = 'english-rules-1.2';
+export const detectorVersion = 'english-rules-1.3';
 type Rule = { topic: string; pattern: RegExp; labels: EventType[]; points: number };
 const rules: Rule[] = [
+  { topic: 'Project approval', pattern: /\bapproved project financing\b/i, labels: ['Development finance'], points: 25 },
   { topic: 'Dividend', pattern: /\b(?:cash |interim |final )?dividend\b/i, labels: ['Company development'], points: 35 },
   { topic: 'Results', pattern: /\b(?:profit|earnings|loss|revenue)\b/i, labels: ['Company development'], points: 30 },
   { topic: 'Supply', pattern: /\b(?:supply agreement|supply contract)\b/i, labels: ['Company development', 'Sector development'], points: 25 },
@@ -18,6 +19,7 @@ const assertion = /\b(?:announc(?:ed|es)|report(?:ed|s)|declar(?:ed|es)|rais(?:e
 const uncertain = /\b(?:not|no|denied|would|could|should|may|might|if|plan(?:s|ned)?|possible|expects?|expected|forecast|rumou?r|opinion|scenario|likely|potential)\b/i;
 
 const dictionary: readonly [string, string, EventEntity['kind'], RegExp][] = [
+  ['world-bank', 'World Bank', 'Organization', /\bWorld Bank\b/i],
   ['SBP', 'State Bank of Pakistan', 'Organization', /\b(?:State Bank of Pakistan|SBP)\b/i],
   ['PSX', 'Pakistan Stock Exchange', 'Organization', /\b(?:Pakistan Stock Exchange|PSX)\b/i],
   ['rate', 'Policy rate', 'Economic', /\b(?:policy|interest) rate\b/i],
@@ -79,7 +81,7 @@ function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string
     version: 'general-1', assessedAt: cutoff,
     note: 'Rule weights use the reported category, scope and presence of a measured change. No independent market confirmation.',
     factors: [
-      { name: 'Source quality', assessment: 'Synthetic article. Source reliability is unverified.', evidence },
+      { name: 'Source quality', assessment: rule.topic === 'Project approval' ? 'World Bank project record. IIPA generated the summary.' : 'Synthetic article. Source reliability is unverified.', evidence },
       { name: 'Corroboration', assessment: null, evidence: [] },
       { name: 'Event category', assessment: rule.topic + ' (+' + rule.points + ' points)', evidence },
       { name: 'Magnitude', assessment: quantified ? quantified + ' (+10 points)' : null, evidence: quantified ? evidence : [] },
@@ -102,7 +104,11 @@ function available(article: NewsArticle, cutoff: number) {
 }
 
 export function detectEvents(feed: NewsFeed, cutoff: string) {
-  if (feed.synthetic !== true) throw new Error('Only synthetic news is accepted.');
+  const real = feed.synthetic === false;
+  if (feed.synthetic !== true && !(real && !feed.assets.length && feed.groups.every(({ canonical, duplicates }) =>
+    canonical.sourceId === 'world-bank-pk' && !canonical.assetIds.length && !duplicates.length))) {
+    throw new Error('Unsupported event provenance.');
+  }
   const records: { event: DetectedEvent; entities: EventEntity[]; articleId: string }[] = [];
   for (const { canonical: article, duplicates } of feed.groups) {
     if (!available(article, Date.parse(cutoff))) continue;
@@ -110,10 +116,12 @@ export function detectEvents(feed: NewsFeed, cutoff: string) {
     for (const field of ['summary', 'title'] as const) {
       for (const sentence of article[field].matchAll(/(?:[^.!?;]|\.(?=\d))+[.!?;]?/g)) {
         const text = sentence[0];
+        if (real && (field !== 'summary' || !occurrenceDate(text, cutoff))) continue;
         if (!assertion.test(text) || uncertain.test(text) || text.endsWith('?')) continue;
         const { entities, mentions } = resolveEntities(text, field, sentence.index, feed.assets);
         const scoped = entities.some(entity => entity.status === 'resolved' && entity.kind !== 'Sector');
         for (const rule of rules) {
+          if (real !== (rule.topic === 'Project approval')) continue;
           const match = rule.pattern.exec(text);
           if (!match || seen.has(rule.topic)) continue;
           seen.add(rule.topic);
@@ -155,16 +163,20 @@ export function relateEvents(events: readonly DetectedEvent[], articles: readonl
       const left = byId.get(first.evidence[0]?.id ?? '');
       const right = byId.get(second.evidence[0]?.id ?? '');
       if (!left || !right) continue;
-      const delta = Math.abs(Date.parse(left.publishedAt ?? left.discoveredAt) - Date.parse(right.publishedAt ?? right.discoveredAt));
+      // A batch ingestion timestamp cannot establish proximity between approvals.
+      const projects = left.sourceId === 'world-bank-pk' && right.sourceId === 'world-bank-pk';
+      if (projects && (!first.occurredAt || !second.occurredAt)) continue;
+      const delta = projects ? Math.abs(Date.parse(first.occurredAt!) - Date.parse(second.occurredAt!))
+        : Math.abs(Date.parse(left.publishedAt ?? left.discoveredAt) - Date.parse(right.publishedAt ?? right.discoveredAt));
       if (delta > 30 * 86400000) continue;
       const shared = first.assetIds.find(id => second.assetIds.includes(id));
       const same = left.id === right.id;
-      if (!same && !shared) continue;
+      if (!projects && !same && !shared) continue;
       relations.push({
         fromEventId: first.id, toEventId: second.id,
         type: same ? 'Same development' : 'Shared entity',
         confidence: same ? .9 : delta < 7 * 86400000 ? .75 : .55,
-        note: same ? 'Reported together in one canonical article.' : 'Shared asset ' + shared + ' within 30 days. No causal claim.',
+        note: projects ? 'World Bank approvals in Pakistan within 30 days. No causal claim.' : same ? 'Reported together in one canonical article.' : 'Shared asset ' + shared + ' within 30 days. No causal claim.',
         evidence: (same ? [left] : [left, right]).map(article => ({ kind: 'article', id: article.id })),
       });
     }

@@ -42,3 +42,47 @@ Add a reviewed lock strategy when deployment reproducibility is defined.
 Financial and ML endpoints are deferred. Introducing those features requires a
 new preflight for their actual dependencies, input validation, authorization,
 datasets, and failure behavior.
+
+## Academic sentiment benchmark
+
+Run from this directory in a local Python 3.13 environment. Install the
+benchmark dependencies separately from the application and CI environment.
+
+~~~powershell
+python -m pip install scikit-learn==1.8.0 numpy==2.4.4 scipy==1.17.1
+$env:PYTHONPATH = "src"
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m ifms_analytics.phrasebank
+~~~
+
+The command downloads one checksum-pinned archive in memory from the
+[Financial PhraseBank mirror](https://huggingface.co/datasets/takala/financial_phrasebank),
+without credentials. No application data goes to the provider. Network errors,
+throttling or changed bytes stop the run. The app can still read the
+[aggregate report](benchmark.json). Pass an absolute filename as the sole
+argument only to retain model parameters in a private, access-controlled
+directory outside Git. Never distribute the vocabulary or weights via CI.
+No live model is activated by this benchmark.
+
+Credit to Malo, Sinha, Korhonen, Wallenius and Takala,
+[Good debt or bad debt](https://arxiv.org/abs/1307.5336). Financial PhraseBank
+v1.0 is licensed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+Keep use noncommercial, credit the authors, identify changes and apply
+ShareAlike to shared adaptations.
+
+Version fpb-v1 uses only the 2,264 unanimously human-labeled English sentences.
+Case and whitespace normalization removes five duplicates. SHA-256 buckets
+group identical alphabetic token sequences across numerical and punctuation
+variants. Buckets 0 through 6 train, 7 validates and 8 through 9 test. No
+story IDs or dates are available to guarantee story or time separation.
+Related stories may overlap. Results cover high-agreement sentences and do
+not establish accuracy for Pakistani news, market direction or future periods.
+
+Vectorizers fit only the 1,558 training sentences. Count-based multinomial
+naive Bayes wins on macro F1 across 229 validation sentences. Keep this
+choice despite higher test scores from the balanced TF-IDF unigram/bigram
+logistic model. The test set has 472 examples. Rows are true labels and
+columns predictions in report order. Precision, recall and F1 use equal
+class weights, with zero for undefined scores. Durations measure fit time
+including vectorization and vary by machine. [ProsusAI FinBERT](https://huggingface.co/ProsusAI/finbert)
+already trained on PhraseBank, so an independent comparison needs other labels.

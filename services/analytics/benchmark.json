@@ -1,0 +1,93 @@
+{
+  "version": "fpb-v1",
+  "dataset": "Financial PhraseBank v1.0 (unanimous)",
+  "labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "train": 1558,
+  "validation": 229,
+  "test": 472,
+  "models": [
+    {
+      "name": "Majority",
+      "seconds": 0.001003,
+      "validationF1": 0.2627866,
+      "accuracy": 0.63559322,
+      "precision": 0.21186441,
+      "recall": 0.33333333,
+      "f1": 0.25906736,
+      "confusion": [
+        [
+          0,
+          63,
+          0
+        ],
+        [
+          0,
+          300,
+          0
+        ],
+        [
+          0,
+          109,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "Count NB",
+      "seconds": 0.028754,
+      "validationF1": 0.81555728,
+      "accuracy": 0.84110169,
+      "precision": 0.8376698,
+      "recall": 0.73034125,
+      "f1": 0.75986653,
+      "confusion": [
+        [
+          31,
+          10,
+          22
+        ],
+        [
+          0,
+          284,
+          16
+        ],
+        [
+          2,
+          25,
+          82
+        ]
+      ]
+    },
+    {
+      "name": "TF-IDF logistic",
+      "seconds": 0.274063,
+      "validationF1": 0.80108728,
+      "accuracy": 0.8940678,
+      "precision": 0.89319444,
+      "recall": 0.83083831,
+      "f1": 0.85767649,
+      "confusion": [
+        [
+          47,
+          8,
+          8
+        ],
+        [
+          1,
+          290,
+          9
+        ],
+        [
+          2,
+          22,
+          85
+        ]
+      ]
+    }
+  ],
+  "selected": "Count NB"
+}

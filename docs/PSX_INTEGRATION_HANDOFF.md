@@ -1,5 +1,8 @@
 # PSX integration handoff
 
+2026-12-28 update. See [custody preflight](PSX_LOCAL_CUSTODY.md) and
+[public-source work](REAL_DATA_CHECKPOINT.md). C.3 remains locked.
+
 ## C.4 candidate | 2026-12-26 | Await owner approval
 
 [Draft #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/8)

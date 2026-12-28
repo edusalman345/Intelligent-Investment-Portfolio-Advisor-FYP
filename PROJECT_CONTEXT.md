@@ -1,5 +1,15 @@
 # IIPA project context
 
+## Current task, 2026-12-28
+
+Resume in .tmp/real on feature/real-market-evidence, stacked on #9 at
+39f7a36. Compare 97be286..HEAD and inspect local edits. See the
+[functional results](docs/REAL_DATA_CHECKPOINT.md), [source setup](docs/NEWS_SOURCES.md)
+and [custody checklist](docs/PSX_LOCAL_CUSTODY.md). Only disposable
+databases changed. Check draft CI and obtain human security and DBA review.
+Official files remain locked pending C.3 controls and fresh authorization.
+Do not start M7-M9, merge or deploy. Earlier next-task notes are historical.
+
 ## Functional checkpoint | 2026-12-28
 
 Resume in `.tmp/m456` on `feature/m4-m6-functional`. [Draft PR #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)

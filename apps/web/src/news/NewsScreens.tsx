@@ -103,8 +103,8 @@ export function NewsFeedPage({ adapter, showOperations }: { adapter: NewsAdapter
   const load = useCallback(() => adapter.loadFeed(), [adapter]);
   const { data, loading, error, refresh } = useResource(load);
   return <PageLayout eyebrow="MARKETS & RESEARCH" title="Financial news"
-    description={'Browse fictional company and sector stories set in the Pakistan market.'}
-    action={<div className="news-page-actions">{<Badge tone="demo">Synthetic data</Badge>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
+    description={data?.synthetic === false ? 'Historical project approvals in Pakistan. Board dates describe decisions. Publication dates are unavailable.' : 'Browse fictional company and sector stories set in the Pakistan market.'}
+    action={<div className="news-page-actions">{data && <Badge>{data.synthetic === false ? 'World Bank archive' : 'Synthetic data'}</Badge>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
     {loading ? <ResourceState kind="loading" message="Loading news"/>
       : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
       : data ? <NewsFeedContent feed={data}/> : <ResourceState kind="empty" message="No news stories are available."/>}
@@ -126,7 +126,7 @@ function NewsArticlePage({ adapter, id }: { adapter: NewsAdapter; id: string }) 
   const article = data?.group?.canonical;
   return <>
     <Link className="back-link" to={{ pathname: '/news', search }}>Back to news</Link>
-    <PageLayout eyebrow="FINANCIAL NEWS" title={article?.title ?? 'Article'} description={article?.summary ?? 'Source reports and PSX context'} action={<Badge tone="demo">Synthetic data</Badge>}>
+    <PageLayout eyebrow="FINANCIAL NEWS" title={article?.title ?? 'Article'} description={article?.summary ?? 'Source reports and PSX context'} action={data && <Badge>{data.feed.synthetic === false ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
       {loading ? <ResourceState kind="loading" message="Loading article"/>
         : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
         : data?.group ? <ArticleDetails group={data.group} feed={data.feed}/>
@@ -142,6 +142,8 @@ function ArticleDetails({ group, feed }: { group: NewsArticleGroup; feed: NewsFe
     <div className="news-detail-grid">
       <Panel title="Publication metadata">
         <dl className="news-metadata">
+          {feed.synthetic === false && article.url?.startsWith('https://projects.worldbank.org/') &&
+            <div><dt>Original record</dt><dd><a href={article.url} rel="noreferrer">World Bank project</a></dd></div>}
           <div><dt>Source</dt><dd>{sourceName(feed, article.sourceId)}</dd></div>
           <div><dt>Category</dt><dd><Badge>{article.category}</Badge>{article.categoryConfidence !== undefined && <span> {Math.round(article.categoryConfidence * 100)}% rule confidence</span>}{article.categoryMethod && <span> · {article.categoryMethod}</span>}</dd></div>
           <div><dt>Published</dt><dd><NewsTime value={article.publishedAt}/></dd></div>

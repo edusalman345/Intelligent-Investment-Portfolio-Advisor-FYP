@@ -53,6 +53,7 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
   const [result, setResult] = useState<NewsCollectionRun | null>(null);
   const [collectionError, setCollectionError] = useState<string | null>(null);
   const pending = useRef(false);
+  const archive = data?.sources.some(source => source.id === 'world-bank-pk');
   const selectedSource = data?.sources.find(source => source.id === sourceId);
 
   async function collect(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +76,7 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
 
   return <PageLayout eyebrow="FINANCIAL NEWS PROCESSING" title="News operations"
     description="Review source availability, collection outcomes and duplicate counts."
-    action={<Badge tone="demo">Synthetic data</Badge>}>
+    action={data && <Badge>{archive ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
     {!data && loading && <ResourceState kind="loading" message="Loading news operations…"/>}
     {error && <ResourceState kind="error" message="News operations could not be loaded." onRetry={refresh}/>}
     {data && <>
@@ -84,7 +85,7 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
         <FinancialMetric label="Ready sources" value={String(data.sources.filter(source => source.health === 'ready').length)}/>
         <FinancialMetric label="Recorded collection runs" value={String(data.runs.length)}/>
       </div>
-      <Panel title="News sources" subtitle={'Current availability of fictional feeds'}>
+      <Panel title="News sources" subtitle={'Current availability of configured feeds'}>
         <div className="news-operations-section">
           {data.sources.length ? <ul className="news-operations-sources">
             {data.sources.map(source => <li key={source.id}>
@@ -111,7 +112,7 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
                 </button>
               </div>
             </FilterBar>
-            <p className="muted" id="collection-preview-help">Collection saves synthetic reports and run history.</p>
+            <p className="muted" id="collection-preview-help">Collection saves source reports and run history.</p>
           </form>
           {collectionError && <Notice>{collectionError}</Notice>}
           {result && (result.status === 'failed'
