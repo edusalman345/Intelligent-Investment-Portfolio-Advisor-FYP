@@ -8,7 +8,10 @@ with [PR #8](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Ad
 endpoints, commands, source choices, test results and limitations. M5
 `16b7215`, M4 `09b9ae0`, M6 `558e214` and integration `c69efc7` add
 migrations 006-008, real session-protected screens and synthetic processing.
-These supersede the earlier preview descriptions for M4-M6. M7-M12 remain
+These supersede the earlier preview descriptions for M4-M6. Follow-up
+`ce1d916` fixed a navigation race and duplicate session checks. The shared
+resource loader also skips discarded Strict Mode reads. Local full browser
+regression passed 58 with one real-provider skip. Server rate limits are unchanged. M7-M12 remain
 development previews. Only disposable databases were used. No official
 access or persistent migration. Verify the [draft PR #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
 and latest CI, then obtain independent human SQL and security reviews and

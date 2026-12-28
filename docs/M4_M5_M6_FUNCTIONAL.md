@@ -100,7 +100,11 @@ sentiment test and duplicate Strict Mode session reads consuming the login
 rate limit. The test now waits for the correct screen. The session provider
 skips an already unmounted effect and checks each new visitor separately.
 Server security limits remain unchanged. A strict mount regression test and
-type checks passed. See [draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
+type checks passed. The subsequent full run reached the general API rate
+limit during sign-out. The shared resource loader now skips reads on an
+already discarded mount. All 78 web tests passed, including retry after an
+outage. The full local `npm run test:e2e` run passed 58 with one real-provider
+skip on a fresh disposable cluster. See [draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
 for the final combined checks. No staging, deployment,
 persistent migration or real-data evaluation. Require human database and
 security review and owner approval. Leave the branch unmerged to abandon it.
