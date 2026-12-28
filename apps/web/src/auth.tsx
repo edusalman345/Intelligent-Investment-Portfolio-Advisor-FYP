@@ -19,8 +19,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [establish]);
   useEffect(() => {
     setExpiredSessionHandler(() => { establish(emptySession); void refresh(); });
-    void refresh();
-    return () => setExpiredSessionHandler(null);
+    // StrictMode immediately cleans up its first mount. Do not spend a
+    // second session request on a provider that has already been unmounted.
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) void refresh(); });
+    return () => { mounted = false; setExpiredSessionHandler(null); };
   }, [establish, refresh]);
   const logout = useCallback(async () => { await api.post('auth/logout'); establish({ ...emptySession, googleConfigured: session.googleConfigured }); await refresh(); }, [establish, refresh, session.googleConfigured]);
   return <AuthContext.Provider value={{ session, loading, error, refresh, establish, logout }}>{children}</AuthContext.Provider>;

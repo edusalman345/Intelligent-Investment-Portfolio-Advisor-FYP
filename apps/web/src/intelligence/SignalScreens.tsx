@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Line } from 'react-chartjs-2';
 import {
   AssetSelector, ConfidenceIndicator, DataTable, EvidenceList, FilterBar, FinancialMetric,
-  PageLayout, PreviewIndicator, ResourceState, StatusIndicator, type TableColumn,
+  PageLayout, ResourceState, StatusIndicator, type TableColumn,
 } from '../foundation/Primitives';
 import { money } from '../format';
 import { useResource } from '../hooks';
@@ -53,10 +53,10 @@ export function IntelligenceOverview({ adapter, preview }: { adapter: Intelligen
   const recent = [...(data?.signals ?? [])].sort((left, right) => right.observedAt.localeCompare(left.observedAt)).slice(0, 6);
   return <PageLayout eyebrow="ML INTELLIGENCE" title="Intelligence"
     description="Review recent PSX sentiment, anomalies and activity signals."
-    action={preview && <PreviewIndicator/>}>
+    action={preview && <Badge tone="demo">Synthetic data</Badge>}>
     {loading ? <ResourceState kind="loading" message="Loading intelligence"/>
       : error ? <ResourceState kind="error" message="Intelligence could not be loaded." onRetry={refresh}/>
-      : !data?.signals.length ? <ResourceState kind="empty" message="No signals are available."/> : <>
+      : !data?.signals.length ? <ResourceState kind="empty" message="No active signals. An administrator must train and activate a synthetic batch."/> : <>
         <div className="intelligence-metrics">{Object.entries(kinds).map(([kind, value]) => <FinancialMetric
           key={kind} label={`${value.name} signals`} value={String(data.signals.filter(signal => signal.kind === kind).length)}/>)}</div>
         <Panel title="Recent signals" subtitle="Select a signal to open its analysis and evidence">
@@ -78,10 +78,10 @@ function assetName(data: IntelligenceSignals, id: string) {
 
 export function SignalScreen({ adapter, kind, preview }: { adapter: IntelligenceAdapter; kind: SignalKind; preview: boolean }) {
   const { data, loading, error, refresh } = useSignals(adapter);
-  return <PageLayout eyebrow="ML INTELLIGENCE" title={kinds[kind].title} description={kinds[kind].description} action={preview && <PreviewIndicator/>}>
+  return <PageLayout eyebrow="ML INTELLIGENCE" title={kinds[kind].title} description={kinds[kind].description} action={preview && <Badge tone="demo">Synthetic data</Badge>}>
     {loading ? <ResourceState kind="loading" message="Loading signals"/>
       : error ? <ResourceState kind="error" message="Signals could not be loaded." onRetry={refresh}/>
-      : data ? <SignalResults data={data} kind={kind}/> : <ResourceState kind="empty" message="No signals are available."/>}
+      : data?.signals.length ? <SignalResults data={data} kind={kind}/> : <ResourceState kind="empty" message="No active signals. An administrator must train and activate a synthetic batch."/>}
   </PageLayout>;
 }
 
@@ -139,6 +139,7 @@ function SignalDetail({ signal, data }: { signal: Signal; data: IntelligenceSign
         <dl className="intelligence-facts">
           <div><dt>Asset</dt><dd>{assetName(data, signal.assetId)}</dd></div>
           <div><dt>Observed</dt><dd>{observationTime(signal.observedAt)}</dd></div>
+          {data.evaluatedAt && <div><dt>Evaluated</dt><dd>{observationTime(data.evaluatedAt)}</dd></div>}
           <div><dt>Model version</dt><dd>{signal.modelVersion}</dd></div>
           {signal.kind === 'sentiment' && <>
             <div><dt>Classification</dt><dd><SignalResult signal={signal}/></dd></div>

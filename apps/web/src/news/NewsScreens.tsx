@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { EvidenceList, FilterBar, PageLayout, PreviewIndicator, ResourceState } from '../foundation/Primitives';
+import { EvidenceList, FilterBar, PageLayout, ResourceState } from '../foundation/Primitives';
 import { useResource } from '../hooks';
 import { Badge, Field, Notice, Panel } from '../ui';
 import { filterNews, type NewsAdapter, type NewsArticle, type NewsArticleGroup, type NewsFeed, type NewsFilters } from './model';
@@ -99,24 +99,24 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
   </>;
 }
 
-export function NewsFeedPage({ adapter, showOperations, preview }: { adapter: NewsAdapter; showOperations: boolean; preview: boolean }) {
+export function NewsFeedPage({ adapter, showOperations }: { adapter: NewsAdapter; showOperations: boolean }) {
   const load = useCallback(() => adapter.loadFeed(), [adapter]);
   const { data, loading, error, refresh } = useResource(load);
   return <PageLayout eyebrow="MARKETS & RESEARCH" title="Financial news"
-    description={preview ? 'Browse fictional company and sector stories set in the Pakistan market.' : 'Browse company and sector news for the Pakistan market.'}
-    action={(preview || showOperations) && <div className="news-page-actions">{preview && <PreviewIndicator/>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
+    description={'Browse fictional company and sector stories set in the Pakistan market.'}
+    action={<div className="news-page-actions">{<Badge tone="demo">Synthetic data</Badge>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
     {loading ? <ResourceState kind="loading" message="Loading news"/>
       : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
       : data ? <NewsFeedContent feed={data}/> : <ResourceState kind="empty" message="No news stories are available."/>}
   </PageLayout>;
 }
 
-export function NewsArticleRoute({ adapter, preview }: { adapter: NewsAdapter; preview: boolean }) {
+export function NewsArticleRoute({ adapter }: { adapter: NewsAdapter }) {
   const { id } = useParams();
-  return <NewsArticlePage key={id} id={id ?? ''} adapter={adapter} preview={preview}/>;
+  return <NewsArticlePage key={id} id={id ?? ''} adapter={adapter}/>;
 }
 
-function NewsArticlePage({ adapter, id, preview }: { adapter: NewsAdapter; id: string; preview: boolean }) {
+function NewsArticlePage({ adapter, id }: { adapter: NewsAdapter; id: string }) {
   const { search } = useLocation();
   const load = useCallback(async () => {
     const [feed, group] = await Promise.all([adapter.loadFeed(), adapter.loadArticle(id)]);
@@ -126,7 +126,7 @@ function NewsArticlePage({ adapter, id, preview }: { adapter: NewsAdapter; id: s
   const article = data?.group?.canonical;
   return <>
     <Link className="back-link" to={{ pathname: '/news', search }}>Back to news</Link>
-    <PageLayout eyebrow="FINANCIAL NEWS" title={article?.title ?? 'Article'} description={article?.summary ?? 'Source reports and PSX context'} action={preview && <PreviewIndicator/>}>
+    <PageLayout eyebrow="FINANCIAL NEWS" title={article?.title ?? 'Article'} description={article?.summary ?? 'Source reports and PSX context'} action={<Badge tone="demo">Synthetic data</Badge>}>
       {loading ? <ResourceState kind="loading" message="Loading article"/>
         : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
         : data?.group ? <ArticleDetails group={data.group} feed={data.feed}/>
@@ -143,7 +143,7 @@ function ArticleDetails({ group, feed }: { group: NewsArticleGroup; feed: NewsFe
       <Panel title="Publication metadata">
         <dl className="news-metadata">
           <div><dt>Source</dt><dd>{sourceName(feed, article.sourceId)}</dd></div>
-          <div><dt>Category</dt><dd><Badge>{article.category}</Badge>{article.categoryMethod && <span> · {article.categoryMethod}</span>}</dd></div>
+          <div><dt>Category</dt><dd><Badge>{article.category}</Badge>{article.categoryConfidence !== undefined && <span> {Math.round(article.categoryConfidence * 100)}% rule confidence</span>}{article.categoryMethod && <span> · {article.categoryMethod}</span>}</dd></div>
           <div><dt>Published</dt><dd><NewsTime value={article.publishedAt}/></dd></div>
           <div><dt>First seen</dt><dd><NewsTime value={article.discoveredAt}/></dd></div>
           <div><dt>Collected</dt><dd><NewsTime value={article.ingestedAt}/></dd></div>

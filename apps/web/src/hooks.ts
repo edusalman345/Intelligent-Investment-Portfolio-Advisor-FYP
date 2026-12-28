@@ -10,7 +10,18 @@ export function useResource<T>(loader: () => Promise<T>) {
   useEffect(() => {
     let current = true;
     setLoading(true); setError(null);
-    void loader().then(value => { if (current) setData(value); }).catch(failure => { if (current) setError(errorMessage(failure)); }).finally(() => { if (current) setLoading(false); });
+    // An immediately discarded effect must not spend the API request budget.
+    queueMicrotask(async () => {
+      if (!current) return;
+      try {
+        const value = await loader();
+        if (current) setData(value);
+      } catch (failure) {
+        if (current) setError(errorMessage(failure));
+      } finally {
+        if (current) setLoading(false);
+      }
+    });
     return () => { current = false; };
   }, [loader, revision]);
   return { data, error, loading, refresh };

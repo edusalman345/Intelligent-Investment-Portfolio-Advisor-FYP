@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
-import { DataTable, FilterBar, FinancialMetric, PageLayout, PreviewIndicator, ResourceState, StatusIndicator, type TableColumn } from '../foundation/Primitives';
+import { DataTable, FilterBar, FinancialMetric, PageLayout, ResourceState, StatusIndicator, type TableColumn } from '../foundation/Primitives';
 import { useResource } from '../hooks';
 import { Badge, Field, Notice, Panel } from '../ui';
 import type { NewsAdapter, NewsCollectionRun, NewsSource } from './model';
@@ -45,7 +45,7 @@ function collectionColumns(sources: readonly NewsSource[]): TableColumn<NewsColl
   ];
 }
 
-export function NewsOperations({ adapter, preview }: { adapter: NewsAdapter; preview: boolean }) {
+export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
   const load = useCallback(() => adapter.loadOperations(), [adapter]);
   const { data, loading, error, refresh } = useResource(load);
   const [sourceId, setSourceId] = useState('');
@@ -75,7 +75,7 @@ export function NewsOperations({ adapter, preview }: { adapter: NewsAdapter; pre
 
   return <PageLayout eyebrow="FINANCIAL NEWS PROCESSING" title="News operations"
     description="Review source availability, collection outcomes and duplicate counts."
-    action={preview && <PreviewIndicator/>}>
+    action={<Badge tone="demo">Synthetic data</Badge>}>
     {!data && loading && <ResourceState kind="loading" message="Loading news operations…"/>}
     {error && <ResourceState kind="error" message="News operations could not be loaded." onRetry={refresh}/>}
     {data && <>
@@ -84,7 +84,7 @@ export function NewsOperations({ adapter, preview }: { adapter: NewsAdapter; pre
         <FinancialMetric label="Ready sources" value={String(data.sources.filter(source => source.health === 'ready').length)}/>
         <FinancialMetric label="Recorded collection runs" value={String(data.runs.length)}/>
       </div>
-      <Panel title="News sources" subtitle={preview ? 'Status of the fictional sources used in the preview' : 'Current source availability'}>
+      <Panel title="News sources" subtitle={'Current availability of fictional feeds'}>
         <div className="news-operations-section">
           {data.sources.length ? <ul className="news-operations-sources">
             {data.sources.map(source => <li key={source.id}>
@@ -96,9 +96,9 @@ export function NewsOperations({ adapter, preview }: { adapter: NewsAdapter; pre
             </li>)}
           </ul> : <ResourceState kind="empty" message="No news sources are configured."/>}
           <form className="news-operations-form" onSubmit={event => { void collect(event); }} aria-busy={collecting}>
-            <FilterBar label={preview ? 'Collection simulation' : 'Collection request'}>
+            <FilterBar label={'Collection request'}>
               <Field label="News source">
-                <select aria-describedby={preview ? 'collection-preview-help' : undefined}
+                <select aria-describedby={'collection-preview-help'}
                   value={sourceId} onChange={event => setSourceId(event.target.value)}
                   disabled={loading || collecting || Boolean(error) || !data.sources.length}>
                   <option value="">Select a source</option>
@@ -107,16 +107,16 @@ export function NewsOperations({ adapter, preview }: { adapter: NewsAdapter; pre
               </Field>
               <div className="news-operations-submit">
                 <button type="submit" className="button button-primary" disabled={loading || collecting || !selectedSource || Boolean(error)}>
-                  {collecting ? 'Submitting…' : preview ? 'Simulate collection' : 'Request collection'}
+                  {collecting ? 'Submitting…' : 'Request collection'}
                 </button>
               </div>
             </FilterBar>
-            {preview && <p className="muted" id="collection-preview-help">Results come from local fixtures.</p>}
+            <p className="muted" id="collection-preview-help">Collection saves synthetic reports and run history.</p>
           </form>
           {collectionError && <Notice>{collectionError}</Notice>}
           {result && (result.status === 'failed'
             ? <Notice>{result.message ?? 'Collection failed. See the run history below.'}</Notice>
-            : <Notice tone="success">{result.status === 'completed' ? 'Collection completed.' : 'Collection started.'}</Notice>)}
+            : result.message ? <Notice>{result.message}</Notice> : <Notice tone="success">{result.status === 'completed' ? 'Collection completed.' : 'Collection started.'}</Notice>)}
         </div>
       </Panel>
       <Panel title="Collection runs" subtitle="Run times are shown in Pakistan Standard Time">

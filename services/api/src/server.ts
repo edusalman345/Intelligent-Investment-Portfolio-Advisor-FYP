@@ -1,3 +1,5 @@
+import { collectNews } from './news.js';
+import { refreshEvents } from './events.js';
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -6,7 +8,20 @@ import { createPool } from './db/pool.js';
 const config=loadConfig();
 const pool=createPool(config.databaseUrl);
 const server=createServer(createApp({pool,config}));
+// Replay the bounded synthetic feeds only in development and disposable tests.
+// Avoid overlapping polls and keep M1-M3 usable if a new module is unavailable.
+let running: Promise<void> | undefined;
+function poll() {
+  running ??= collectNews(pool).then(() => refreshEvents(pool))
+    .catch(() => { process.stderr.write('Synthetic collection or event processing unavailable.\n'); })
+    .finally(() => { running = undefined; });
+  return running;
+}
+const simulate = config.nodeEnv === 'development' || config.nodeEnv === 'test';
+if (simulate) await poll();
+const timer = simulate ? setInterval(poll, 15 * 60_000) : undefined;
+timer?.unref();
 server.listen(config.port,config.host,()=>process.stdout.write(`IIPA API listening on ${config.host}:${config.port}\n`));
 server.on('error',()=> {process.stderr.write('API could not start. Check the configured host and port.\n');process.exitCode=1;});
-async function close() { server.close(); await pool.end(); }
+async function close() { clearInterval(timer); server.close(); await running; await pool.end(); }
 process.once('SIGINT',()=>void close()); process.once('SIGTERM',()=>void close());
