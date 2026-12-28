@@ -1,6 +1,6 @@
 # C.3 restricted historical intake preparation
 
-2026-12-26 | Official processing locked. No persistent migrations authorized.
+2026-12-26 | Historical checkpoint. See the revised local conditions below.
 
 ## Boundaries and evidence
 
@@ -84,88 +84,40 @@ source-field review, publication or database authorization follows.
 
 ### Conditions before any official dry run
 
-Apply the [local academic storage policy](PSX_LOCAL_CUSTODY.md) to all steps below.
+Owner revision 2026-12-29. For restricted local academic development use
+the [local custody policy](PSX_LOCAL_CUSTODY.md). It supersedes earlier
+project-only intake requirements. PSX terms, repository protections,
+independent review of critical changes and merge gates remain binding.
 
-1. Obtain written owner authorization specifically for local read, checksum,
-   parsing, memory and temporary handling, aggregate reporting and retention.
-   Resolve permitted users, applicable grant conditions, backups, disposal and incident response.
-   Review processing rights independently of storage, demonstration, publishing,
-   downstream analysis and ML rights.
-2. Obtain human security and database review. Confirm the private custody
-   directory ACLs, restricted storage, excluded logs and non-synced temp area.
-   Exclude other writers. Require OS-specific safe file handles and path
-   containment review before enabling any external root.
-3. In a separate reviewed change introduce an independent, authenticated
-   permission source with expiry and revocation checks. Bind actor, scope,
-   private absolute root, the two owner-specified basenames and roles,
-   trusted hashes, parser policy and private A.1 acceptance profile.
-   Never derive trusted hashes from the files being accepted. No official
-   manifest loader or authorization issuer is installed by C.3.
-4. Authorize only a database-free dry run. Compare the independently measured
-   file, worksheet, structural, duplicate-key, identifier and session counts,
-   aligned date sets and missingness/volume cross-tab against the private
-   checkpoint and A.1 report. Require exact reconciliation including zero
-   duplicate stock keys. Stop on any discrepancy, access change or unsupported
-   layout. Do not put private hashes, paths, samples or source metadata in Git.
-5. Require separate approval, backup rehearsal and privilege review before
-   any storage, COPY, review, promotion or display. No dry-run flag grants
-   those capabilities.
+1. The owner's written request authorizes local processing for this FYP.
+   Run explicitly under the local custodian account. Stop if permission is
+   withdrawn, a grant limit applies or files or access conditions change.
+   No external authorization service, enterprise approval chain or separate
+   human sign-off is required for this local run. No human review is implied.
+2. Check local directory and file access, exclude sync, links and unrelated
+   writers, and compare bounded in-memory snapshots with the previously
+   recorded private checksums. Reconcile counts, dates, flags, duplicates
+   and missingness against the independent checkpoint before COPY.
+3. Use a new restricted loopback cluster and separate database. Test recovery
+   with generated inputs before storing data. Preserve the original files
+   for replay where permitted. Recheck reconciliation and idempotency.
+4. Limit display to reviewed historical fields and local authorized access.
+   Limit analysis to explicitly supported, observed fields and intervals.
+   Never infer adjusted prices, causal impact, live quotes or trading status.
+   Do not distribute data or include private evidence in Git or CI.
 
 ## Restricted local database procedure for a future approval
 
-This is a design for a separately authorized installation. The executable
-[check harness](../tools/psx/check.py) and [grants](../tools/psx/grants.sql)
-are restricted to fresh synthetic clusters. Never point them at an existing
-database or remove the cluster guard.
-
-1. Prepare a dedicated local cluster and separate history database on restricted local
-   storage, with OS access limited to the custodian and service identity.
-   Include data, WAL, logs, spill space, temporary directories and backups.
-   Disable cloud sync and automatic collection of query text, parameters,
-   filenames, credentials or workbook content. Establish capacity and quotas.
-2. Restrict listeners to loopback or a private local socket. Allow only the
-   named database/login combinations in the host access rules using SCRAM
-   or approved local peer authentication. Reject all other connections.
-   Use a separate administrative session to establish a NOLOGIN database
-   custodian. Revoke PUBLIC database privileges and public schema creation.
-   Revoke default PUBLIC execution for private routines. No application,
-   importer, reviewer or reader owns objects or has superuser, role creation,
-   database creation, replication, bypass-RLS or cross-role membership.
-3. Verify the current ledger, prior checksums, dependencies and recovery point.
-   Use an ephemeral non-superuser migrator with temporary database and schema
-   creation rights. Run the reviewed migrator twice, verify the exact ledger,
-   then revoke creation/connect rights and disable login and credentials.
-   Keep the resulting object owner inaccessible to runtime roles. Do not use
-   the bootstrap administrator for service or migration traffic.
-4. Give each runtime a dedicated NOINHERIT login with one explicit group
-   and separate random credentials supplied by the OS secret facility.
-   Grant CONNECT per login, TEMP only to the importer group. Rotate on
-   expiration, staff changes and suspected disclosure. Never use shared
-   connection strings or checked-in configuration.
-5. Grant importer only staging, input insert columns, reconciliation reads
-   and start/reconcile routines. Reviewer alone can inspect custody rows,
-   resolve identities, record semantics, approve discovery and control release
-   transitions. Reader gets only the history, discoverable and derived archive views under
-   READ COMMITTED. Deny the ordinary app access to the dedicated database
-   by default. The test app intentionally connects with broad public DML
-   to prove RLS denies PSX assets, sources, quotes, bars, runs and issues.
-   Verify all policies, ownership, function grants and effective memberships.
-6. Require a separate simulated authorization expiry and revocation drill.
-   Revoke the release, block new connections, terminate affected sessions
-   under the incident plan and rotate credentials if compromised. Already
-   delivered results cannot be recalled. Preserve a restricted audit trail.
-7. Before an approved change, take a restricted consistent backup only if
-   the license permits it. Record retention, protected keys, deletion date,
-   recovery objectives and restore-test results. Restore into an isolated
-   approved target with network and reader access disabled. Verify ledger,
-   roles, counts, hashes and current revocations before reopening. Never
-   reactivate an expired or revoked release from an old backup. Without an
-   approved recovery plan, do not provision storage.
-8. On interruption roll back the transaction and verify no orphaned run.
-   Retry by fingerprint. For a bad release switch to an authorized retired
-   version or disable display. For a failed migration stop, preserve evidence
-   and use a reviewed forward correction or authorized restore. No automatic
-   destructive migration rollback.
+Use the existing migrator twice, an isolated database owner, a read-only
+reader and separate import and review roles. Restrict connections to named
+accounts on loopback with SCRAM. Disable migration access after setup.
+The ordinary application cannot access private tables. Keep credentials,
+temporary files, logs and any recovery material local and restricted.
+Rebuild into a new database from the authenticated pair after a failure,
+compare totals and provenance before reopening, and keep the original
+database intact. Revoke access and stop processing on withdrawal. Respect
+any applicable expiry, retention and deletion obligations. The existing
+synthetic harness remains disposable only.
 
 ## Pilot review queue
 
@@ -181,7 +133,7 @@ an explicit inactive-close decision when applicable. Missing OHLC does not
 establish inactivity. Do not treat earlier OPEN_PRICE as first trade.
 Require true open, high, low, close and applicable volume semantics and
 strict numeric validation for candles. Keep adjustments, returns, valuation,
-risk and ML ineligible. Unresolved evidence stays private. No real decision
+and risk ineligible. Permit descriptive close and volume analysis only after field review. Unresolved evidence stays private. No real decision
 was made.
 
 ## Validation and integration
