@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Asset, IngestionRun, PriceBar, Quote } from '@ifms/contracts';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth';
+import { PsxHistory } from './PsxHistory';
 import { PriceChart } from '../charts';
 import { dateTime, marketDate, money, quantity } from '../format';
 import { useResource } from '../hooks';
@@ -56,6 +57,7 @@ export function MarketsPage() {
     {error && <Notice>{error}<button className="inline-button" onClick={refresh}>Retry</button></Notice>}
     {initializing && <Notice tone="info">Loading real market data for {initializing}. Available cached observations remain visible.</Notice>}
     {initializationError && <Notice>{initializationError}{retryAsset && <button className="inline-button" disabled={initializing !== null} onClick={() => { void initialize(retryAsset); }}>Retry market data</button>}</Notice>}
+    <PsxHistory/>
     <div className="market-layout">
       <Panel title="Asset catalog" subtitle="Search by symbol or name" className="asset-catalog">
         <form className="search-field" onSubmit={submit}><Search size={17}/><input aria-label="Search assets" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search assets…" maxLength={64}/><button type="submit" className="button button-small">Search</button></form>

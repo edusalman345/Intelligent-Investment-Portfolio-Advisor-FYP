@@ -19,7 +19,7 @@ def cli(mode, *args):
     return json.loads(output)
 
 
-def review(rid):
+def review(rid, *, discover=False):
     # The importer cannot create instruments or make any review decisions.
     assets = {}
     with connect() as owner, owner.transaction():
@@ -39,6 +39,11 @@ def review(rid):
             reviewer.execute("""
                 SELECT psx_private.map_asset(%s,%s,%s,'2024-01-01',NULL,%s,'Synthetic mapping')
             """, (rid, series, token, asset))
+            if discover:
+                reviewer.execute("""
+                    SELECT psx_private.approve_discovery(id,'Synthetic discovery')
+                    FROM psx_private.instrument_resolutions WHERE release_id=%s AND asset_id=%s
+                """, (rid, asset))
             fields = {"CLOSE": "OFFICIAL_CLOSE"}
             if series == "STOCKWISE":
                 fields.update(OPEN="FIRST_TRADE", HIGH="HIGH", LOW="LOW", VOLUME="SHARES")
