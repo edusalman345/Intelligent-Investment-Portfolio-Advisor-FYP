@@ -1,5 +1,11 @@
 # Start here in a fresh Codex session
 
+Use .tmp/real and read [current context](../PROJECT_CONTEXT.md),
+[results](REAL_DATA_CHECKPOINT.md) and [custody gates](PSX_LOCAL_CUSTODY.md).
+Compare 97be286..HEAD. No official access, merge, deployment or M7-M9.
+
+## Historical draft 9 instructions
+
 1. From the primary checkout enter `.tmp/m456`. Read [AGENTS.md](../AGENTS.md),
    [project context](../PROJECT_CONTEXT.md) and the [M4-M6 handoff](M4_M5_M6_FUNCTIONAL.md).
 2. Run `git worktree list`, `git branch --show-current`, `git status --short`
