@@ -91,6 +91,34 @@ class InstrumentLifecycle(unittest.TestCase):
         c.role()
         c.reject("DELETE FROM psx_private.discovery_approvals WHERE resolution_id=%s", resolution)
 
+    def test_report_requires_discovery_on_exact_observation_date(self):
+        c = self.case
+        rid = c.reconciled()
+        c.one(c.MAP, rid, c.token, "2024-01-01", "2025-01-01", c.asset)
+        c.map_and_review(rid, start="2025-01-01", candles=False)
+        c.one(c.REVIEW, rid, "CLOSE", "2024-01-01", "2025-01-01", "OFFICIAL_CLOSE")
+        mapping = c.one("""SELECT id FROM psx_private.instrument_resolutions
+                           WHERE release_id=%s AND valid_from='2025-01-01'""", rid)
+        c.one(self.DISCOVER, mapping, "test")
+        c.one(c.APPROVE, rid)
+        c.one(c.SWITCH, rid, None)
+        self.assertEqual(len(c.visible(rid)), 2)
+        c.role()
+        c.db.execute("""INSERT INTO psx_private.market_reports VALUES
+            (%s,%s,jsonb_build_object('asOf','2024-01-03'))""", (rid,c.asset))
+        c.role("psx_reader")
+        query = "SELECT count(*) FROM psx_private.current_reports WHERE asset_id=%s"
+        self.assertEqual(c.one(query, c.asset), 0)
+        c.role()
+        c.db.execute("""UPDATE psx_private.market_reports SET report=jsonb_build_object('asOf','2025-01-03')
+                        WHERE release_id=%s""", (rid,))
+        c.role("psx_reader")
+        self.assertEqual(c.one(query, c.asset), 1)
+        c.role("psx_reviewer")
+        c.one("SELECT psx_private.revoke_release(%s)", rid)
+        c.role("psx_reader")
+        self.assertEqual(c.one(query, c.asset), 0)
+
     def test_expired_display_rights_remove_discovery(self):
         c = self.case
         release = c.reconciled()

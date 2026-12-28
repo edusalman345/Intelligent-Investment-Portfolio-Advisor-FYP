@@ -1,18 +1,15 @@
 # IIPA project context
 
-## Current task, 2026-12-29
+## Current local pilot, 2026-12-29
 
-Resume in .tmp/academic on feature/local-psx-academic. Draft #10 baseline
-6b336bc. Compare b3a4350..HEAD and inspect working changes. See the
-[archive handoff](docs/PSX_ACADEMIC.md) for policy f6da969, application
-c41b8e8, tests b3a4350 and validation. Local encryption is optional subject
-to the grant. Only generated PSX data was exercised on disposable clusters.
-The public financial sentiment benchmark and World Bank smoke were repeated.
-
-Next verify the stacked draft and checks. Resolve [C.3 intake approvals](docs/PSX_C3_PREPARATION.md#conditions-before-any-official-dry-run)
-before accessing official files. The official importer and ML eligibility
-projection remain unimplemented. Keep the primary edits, proposed 003,
-all worktrees and persistent databases intact. No M7-M9, merge or deployment.
+Resume in .tmp/official on feature/official-psx-local, stacked on #11
+at 9de3d35. Compare a3eaee7..HEAD and local edits. Read the
+[academic handoff](docs/PSX_ACADEMIC.md) and [local policy](docs/PSX_LOCAL_CUSTODY.md).
+Local-only tools support authorized intake and analysis. Keep all
+private runtime evidence with the custodian. Respect earlier worktrees
+and proposed 003. Verify draft CI and obtain human review before considering
+merge. Confirm current rights before further use. No merge, deployment,
+public distribution or M7-M9 work. Older intake gates below are historical.
 
 ## Previous public-data checkpoint
 

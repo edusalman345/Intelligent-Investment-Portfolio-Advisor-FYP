@@ -21,6 +21,15 @@ class WorkbookTests(unittest.TestCase):
         self.hashes = synthetic.generate(self.base)
         self.path = self.base / "stock.xlsx"
 
+    def test_archive_directories_are_empty_only(self):
+        with ZipFile(self.path, "a") as book:
+            book.writestr("xl/theme/", b"")
+        self.assertTrue(list(workbook.rows(self.path, "STOCKWISE")))
+        with ZipFile(self.path, "a") as book:
+            book.writestr("xl/extra/", b"hidden bytes")
+        with self.assertRaises(ValueError):
+            list(workbook.rows(self.path, "STOCKWISE"))
+
     def test_deterministic_no_overwrite_and_revision(self):
         self.assertEqual(self.hashes, synthetic.generate(self.base / "other"))
         changed = synthetic.generate(self.base / "new", 2)

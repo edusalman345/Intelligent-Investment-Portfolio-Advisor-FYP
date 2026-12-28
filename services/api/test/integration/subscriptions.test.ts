@@ -81,10 +81,10 @@ test('normal migrations install both plans on a fresh disposable database and re
     assert.deepEqual((await fresh.query('SELECT id,code,price_monthly::text,status FROM subscription_plans ORDER BY display_order,code')).rows, first.rows);
     assert.deepEqual((await fresh.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(row => row.name),
       ['001_p1_foundation.sql', '002_subscription_plans.sql', '004_psx_history.sql', '005_psx_lifecycle.sql',
-        '006_news.sql', '007_intelligence.sql', '008_events.sql', '009_news_world_bank.sql', '010_psx_archive.sql']);
+        '006_news.sql', '007_intelligence.sql', '008_events.sql', '009_news_world_bank.sql', '010_psx_archive.sql', '011_psx_academic.sql', '012_psx_report_scope.sql']);
     const privateTables = await fresh.query("SELECT tablename FROM pg_tables WHERE schemaname='psx_private' ORDER BY tablename");
     assert.deepEqual(privateTables.rows.map(row => row.tablename), [
-      'dataset_files', 'dataset_releases', 'discovery_approvals', 'historical_observations', 'instrument_resolutions', 'semantic_reviews',
+      'dataset_files', 'dataset_releases', 'discovery_approvals', 'historical_observations', 'instrument_resolutions', 'market_reports', 'semantic_reviews',
     ]);
     const domainTables = await fresh.query("SELECT count(*)::int AS total FROM pg_tables WHERE schemaname='public' AND tablename<>'schema_migrations'");
     assert.equal(domainTables.rows[0].total, 29);

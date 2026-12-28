@@ -1,10 +1,50 @@
 # Local PSX development handoff
 
-2026-12-29. Stacked on draft #10 at 6b336bc. The [storage policy](PSX_LOCAL_CUSTODY.md)
-was revised in f6da969. Application revision c41b8e8 adds M3 archive reads
-and an offline M4 feature builder. No official workbook was opened or
-hashed. No official reconciliation, persistent migration, import, training
-or market accuracy is claimed.
+2026-12-29. Local academic import and pilot on feature/official-psx-local,
+stacked on #11 at 9de3d35. Owner-directed [C.3](PSX_C3_PREPARATION.md#conditions-before-any-official-dry-run)
+revision 9333118 and application a3eaee7. Keep all private evidence,
+checkpoints, accounts, extracts and numerical market reports off GitHub.
+
+## Local setup
+
+The [academic CLI](../tools/psx/academic.py) requires an authorized
+custodian, restricted storage and an independent private baseline.
+Preserve original observations and metadata. Keep all private verification
+and analysis results with the custodian. This document describes the
+implementation and tests with generated data only.
+
+Local-only prerequisites are Node 24, Python 3.13, PostgreSQL, the existing
+[PSX requirements](../tools/psx/requirements.txt) and the pinned scientific
+libraries in the [analytics guide](../services/analytics/README.md#academic-sentiment-benchmark).
+Run from this checkout with the root and tools/psx on PYTHONPATH. Configure
+PSX_CUSTODY (private parent), PSX_BASELINE (trusted prior checkpoint) and
+PSX_LOCAL_AUTH (academic) privately for this run. Never pass credentials
+to the browser or store authorization in Git. Clear PG variables and
+database URLs before running the offline jobs. Use python tools/psx/academic.py
+dry-run, then the same entry point with import, then python tools/psx/ogdc.py.
+The local launcher and account file stay with the custodian. The application
+uses the reader settings below and world-bank-pk news mode.
+
+Migration [011](../database/migrations/011_psx_academic.sql) adds a separate
+academic release function and private model reports. [012](../database/migrations/012_psx_report_scope.sql)
+binds report visibility to discovery on the actual observation date.
+Apply via the existing migrator twice with temporary owner access. Disable
+that login afterward. The local custodian provisions the inactive pilot UUID,
+loader with importer role and analyst with reviewer role. Grant academic
+start in place of synthetic start, reviewer insert on market_reports, and
+reader select on current_reports and archive. Use separate SCRAM accounts.
+The protected local configuration contains port, loader and analyst
+credentials and pilot UUID. The disposable grants script is never a
+persistent installer.
+
+Recovery uses transaction rollback and replay of authenticated originals.
+The disposable tests exercised disconnect, retry, lock contention, release
+rollback and revocation. For a lost cluster use a fresh isolated destination,
+reapply migrations and restricted grants, replay intake and repeat checks
+before enabling access. No full physical disaster restore was performed.
+Disable the reader and revoke the release on withdrawal. Local display
+has a 30-day review cutoff, not a representation of the PSX license term.
+Do not automatically renew. No production approval or human review implied.
 
 ## M3 historical display
 
@@ -51,51 +91,35 @@ inferred. The current close and volume are compared with prior levels.
 Volume direction describes observed activity. Neither output predicts
 future price or establishes independent classification accuracy.
 
-Selection under migration 004 is necessary but insufficient. It excludes
-range failures even when only the opening value is outside the range.
-A missing open can be eligible if all required fields have independent
-clearance. A reviewed ML projection must supply release, identity, field,
-corporate-action and ML approvals. The existing history view intentionally
-returns ml_eligible false. Never turn on these flags in client requests.
+The [issuer](https://ogdcl.com/investors/shares-information?language=en)
+identifies OGDC ordinary shares. Only 2025-26 stockwise closing prices and
+traded volumes with positive activity and reviewed fields are supported by this code.
+No candle promotion or financial use. The display decision does not confer
+general ML eligibility. The [pilot](../tools/psx/ogdc.py) independently
+limits the local descriptive analysis to this identity, active reviewed
+fields and aligned observed sessions. Exclude the week before each
+[issuer dividend book closure](https://ogdcl.com/investors/shares-information/dividend-chronology?language=en)
+through two days after its start. This screen cannot rule out every
+corporate action or establish adjusted returns.
 
-The [public benchmark and World Bank results](REAL_DATA_CHECKPOINT.md)
-remain separate. Re-running python -m ifms_analytics.phrasebank with the
-documented libraries reproduced all metrics, splits, confusion matrices
-and validation selection apart from fit durations. The 472-example test
-set measures English sentiment only. The public source browser test covers
-Pakistan development finance, event detail and benchmark display.
+The [market model](../tools/psx/market_model.py) fits a seeded Isolation
+Forest to trailing close and volume deviations and volume change. Split
+the session calendar chronologically at 60% and 80% before rejecting
+incomplete windows. Fit only on training windows. Settings are fixed in
+advance. Store version, settings, elapsed fit time, flag counts, overlap,
+trend and evaluation periods privately. Counts compare screen behavior.
+Without independent labels they cannot measure accuracy. The [sentiment
+benchmark](REAL_DATA_CHECKPOINT.md) is separate.
 
-## Remaining approvals
-
-See [C.3](PSX_C3_PREPARATION.md#conditions-before-any-official-dry-run).
-Academic permission is owner-confirmed. Confirm remaining grant limits,
-human security and database review, and an authenticated authorization
-source with expiry and revocation before official intake. The current
-intake and import tools only accept generated files. A separately reviewed
-official path must authenticate the private baseline, use safe file handles
-and reconcile in memory before any database write. Storage also requires
-approved privileges and a recovery rehearsal. No disk or production changes.
-
-## Local validation
-
-Windows, Node 24, Python 3.13, application c41b8e8 and test update b3a4350.
-No permanent database changes. All disposable clusters shut down.
+## Public and synthetic checks at a3eaee7
 
 - npm ci --prefer-offline --no-audit, npm run typecheck, npm run lint,
-  npm run build and npm test passed (79 web, 43 API). The initial web
-  mocks returned arrays for disabled history. Corrected to null and retested.
-  npm audit --audit-level=moderate found no vulnerabilities.
-- python tools/psx/check.py --app passed fresh/repeat migrations, 60
-  application DB and 43 PSX tests including six preprocessing tests.
-  The first repeat provisioning test caught a missing view allowlist
-  entry. Corrected the reader check to accept the three named views only.
-- python -m unittest discover -s deploy/ec2/tests -p test_archive.py
-  passed 10. python -m pytest services/analytics/tests -q -W error passed 13.
-- npm run test:e2e with the existing disposable Chrome harness passed 58,
-  skipped three. python tools/psx/check.py --archive-browser passed the
-  archive test separately including role checks, delayed switching and
-  missing access. The opt-in World Bank test passed separately in
-  world-bank-pk mode. The US real-provider test remained skipped.
-- Independent static review passed on the second round after correcting
-  stale selection, testing authorization and aligning feature eligibility.
-  Human SQL and security reviews remain outstanding. Check the draft for CI.
+  npm run build, npm test (79 web, 43 API) and npm audit --audit-level=moderate passed.
+- python tools/psx/check.py --app passed 60 DB and 49 PSX tests after
+  correcting the expected private table inventory. The optional model fit
+  test uses local scientific packages and skips without them in hosted CI.
+- python -m unittest discover -s deploy/ec2/tests -p test_archive.py passed
+  10. python -m pytest services/analytics/tests -q -W error passed 13.
+  Repeated Financial PhraseBank training matched all published scores.
+- Independent agent review passed after fixing date-scoped visibility and
+  incomplete-row validation. Human review is still required before merge.

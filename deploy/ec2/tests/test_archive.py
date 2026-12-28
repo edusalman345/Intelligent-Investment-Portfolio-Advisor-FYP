@@ -34,7 +34,7 @@ class ArchiveTests(unittest.TestCase):
                 self.assertFalse(release.allowed(name))
         self.assertTrue(release.allowed("database/migrations/004_psx_history.sql"))
         self.assertTrue(release.allowed("database/migrations/005_psx_lifecycle.sql"))
-        for migration in ("006_news", "007_intelligence", "008_events", "009_news_world_bank", "010_psx_archive"):
+        for migration in ("006_news", "007_intelligence", "008_events", "009_news_world_bank", "010_psx_archive", "011_psx_academic", "012_psx_report_scope"):
             self.assertTrue(release.allowed(f"database/migrations/{migration}.sql"))
 
     def test_names_only_environment_template(self):
