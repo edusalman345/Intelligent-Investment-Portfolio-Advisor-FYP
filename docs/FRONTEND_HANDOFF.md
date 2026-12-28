@@ -1,6 +1,18 @@
 # IIPA frontend handoff
 
-**2026-12-26 ? Phase C.1 task branch.** The standalone
+## Functional update | 2026-12-28
+
+[Draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9) at application revision `251ad56` connects
+`/intelligence`, `/news` and `/events` to authenticated APIs with synthetic
+data, persisted results and loading, empty, error and unavailable states.
+See the [functional handoff](M4_M5_M6_FUNCTIONAL.md) for all 15 features,
+controls and test evidence. M7-M9 are the next functional task. Their
+preview records use example IDs and cannot stand in for persisted evidence.
+Use the [startup guide](CODEX_START_HERE.md) for current work.
+
+## Historical prototype notes
+
+**2026-12-26 | Phase C.1 task branch.** The standalone
 [synthetic historical foundation](PSX_SYNTHETIC_FOUNDATION.md) is based on the
 frontend checkpoint at `042ed02`. It adds no UI routes or real market data.
 Keep generic USD routes and development previews isolated. Do not initialize

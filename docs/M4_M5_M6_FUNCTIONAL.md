@@ -85,28 +85,31 @@ Legacy M6 example IDs remain isolated from the functional event feed.
 
 ## Verification
 
-Combined implementation at `c69efc7` on top of PR #8 at `0832768`.
-Local checks during implementation passed with `npm run lint`, `npm run typecheck`,
-`npm run test` (76 web and 39 API), `npm run build`, Python
-`pytest -W error` (nine analytics tests), Ruff and
-`python -m unittest discover -s deploy/ec2/tests -p test_archive.py` (10).
-`python tools/psx/check.py --app` passed 59 database and 37 synthetic tests
-on disposable PostgreSQL. The three module integration suites were repeated
-after fixing downstream failure reporting. `npm run test:e2e -- events.spec.ts news.spec.ts intelligence.spec.ts`
-passed 10 browser checks after the date filter and retry test fixes.
-The final percentage parsing correction passed targeted detector tests.
-The first full browser run at `5a222ca` exposed a navigation race in the
-sentiment test and duplicate Strict Mode session reads consuming the login
-rate limit. The test now waits for the correct screen. The session provider
-skips an already unmounted effect and checks each new visitor separately.
-Server security limits remain unchanged. A strict mount regression test and
-type checks passed. The subsequent full run reached the general API rate
-limit during sign-out. The shared resource loader now skips reads on an
-already discarded mount. All 78 web tests passed, including retry after an
-outage. The full local `npm run test:e2e` run passed 58 with one real-provider
-skip on a fresh disposable cluster. See [draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9)
-for the final combined checks. No staging, deployment,
-persistent migration or real-data evaluation. Require human database and
-security review and owner approval. Leave the branch unmerged to abandon it.
+[Draft #9](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/pull/9) was verified on 2026-12-28 at application HEAD
+[`251ad56`](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/commit/251ad567e9a47bb5ca3c4531486bb9be4175c519)
+against PR #8 at `0832768`. Implementation commits were M5 `16b7215`,
+M4 `09b9ae0`, M6 `558e214` and shared integration `c69efc7`.
+Corrections `ce1d916` and `251ad56` fixed a navigation race and duplicate
+Strict Mode reads without changing server rate limits.
+
+[PR CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/52339714720),
+[branch CI](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/52339702369) and
+[orchestration](https://github.com/edusalman345/Intelligent-Investment-Portfolio-Advisor-FYP/actions/runs/52339714445) passed at that revision.
+See the [workflow](../.github/workflows/p1-ci.yml) for exact commands.
+
+| Check | Verified result |
+| --- | --- |
+| Windows and Ubuntu lint, typecheck, build and unit tests | Passed, 78 web and 39 API |
+| Disposable PostgreSQL and migration replay | 59 database tests passed |
+| Synthetic PSX and archive suites | 37 and 10 passed |
+| Analytics, Ruff and packaging | 9 tests passed, lint, format and wheel passed |
+| Browser regression | 58 passed, 1 real-provider skip |
+| npm and Python audits | No vulnerabilities reported |
+
+No staging, deployment, persistent migrations or real-data evaluation.
+Human database and security reviews and owner approval remain outstanding.
+The next task is M7-M9 functional implementation. See the
+[startup guide](CODEX_START_HERE.md) before starting.
+
 Any future persistent rollout requires a backup and tested recovery plan.
 Preserve applied checksums and use forward fixes.
