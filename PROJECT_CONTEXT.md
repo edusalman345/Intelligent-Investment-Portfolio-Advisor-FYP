@@ -3,7 +3,16 @@
 ## Current M1-M6 integration, 2026-12-29
 
 Resume in .tmp/integrated on feature/psx-m1-m6 stacked on PR #12
-at a95c2ee. Compare a95c2ee..HEAD and check the worktree. Preserve
+at a95c2ee. Draft #13 implements the isolated PKR API at 6f88be6.
+Compare 6f88be6..HEAD and check the worktree. Follow-up test coverage
+in services/api/test/integration/portfolio.test.ts exercises concurrent
+sales, exact cash, reversal rollback, ownership and cross-currency boundaries.
+No additional migration or runtime change. The approved ledger convention
+keeps externally funded trades separate from explicit cash movements.
+Local npm run typecheck, npm run lint, git diff --check and
+python tools/psx/check.py --app passed (64 integration and 50 synthetic
+checks). Authenticated localhost smoke and signed-out denial checks passed.
+Preserve
 the primary checkout, reserved 003 and earlier worktrees.
 See [integration notes](docs/PSX_M1_M6.md), [local policy](docs/PSX_LOCAL_CUSTODY.md)
 and [academic handoff](docs/PSX_ACADEMIC.md). Respect the existing release
