@@ -12,8 +12,9 @@ keeps externally funded trades separate from explicit cash movements.
 Local npm run typecheck, npm run lint, git diff --check and
 python tools/psx/check.py --app passed (64 integration and 50 synthetic
 checks). Authenticated localhost smoke and signed-out denial checks passed.
-Preserve
-the primary checkout, reserved 003 and earlier worktrees.
+CI at 2f2da06 exposed a reset confirmation race. AuthPages.test.tsx now
+waits for the successful response UI. All seven focused tests passed locally.
+Preserve the primary checkout, reserved 003 and earlier worktrees.
 See [integration notes](docs/PSX_M1_M6.md), [local policy](docs/PSX_LOCAL_CUSTODY.md)
 and [academic handoff](docs/PSX_ACADEMIC.md). Respect the existing release
 and rights window. Keep runtime evidence private. Verify latest branch

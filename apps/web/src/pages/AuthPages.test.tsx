@@ -43,7 +43,7 @@ describe('authentication forms', () => {
     fireEvent.change(screen.getByLabelText(/New password/), { target: { value: 'a long unique passphrase' } });
     fireEvent.submit(screen.getByRole('button', { name: /Reset password/ }).closest('form')!);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('auth/password/reset', { token: 'test-reset-token', newPassword: 'a long unique passphrase' }));
-    expect(screen.getByText(/Your password has been reset/)).toBeVisible();
+    expect(await screen.findByText(/Your password has been reset/)).toBeVisible();
   });
   it('clears a signed-in client session and its CSRF token after successful password reset', async () => {
     auth.session = { user: { id: 'test-user', email: 'investor@example.test', displayName: 'Investor', timezone: 'UTC', role: 'INVESTOR', status: 'ACTIVE', hasPassword: true, googleLinked: false },
@@ -53,7 +53,7 @@ describe('authentication forms', () => {
     fireEvent.change(screen.getByLabelText(/New password/), { target: { value: 'a long unique passphrase' } });
     fireEvent.submit(screen.getByRole('button', { name: /Reset password/ }).closest('form')!);
     await waitFor(() => expect(auth.establish).toHaveBeenCalledWith({ user: null, csrfToken: null, googleConfigured: true }));
-    expect(screen.getByText(/Your password has been reset/)).toBeVisible();
+    expect(await screen.findByText(/Your password has been reset/)).toBeVisible();
   });
 });
 
