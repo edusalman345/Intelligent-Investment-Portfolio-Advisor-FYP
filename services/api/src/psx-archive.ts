@@ -35,10 +35,10 @@ export async function readArchive(pool: pg.Pool, asset?: string): Promise<PsxArc
     const result = await client.query<PsxArchive>(`
       WITH catalog AS (
         SELECT DISTINCT asset_id AS id,symbol,series_code AS series,synthetic
-        FROM psx_private.archive ORDER BY symbol,asset_id
+        FROM psx_private.extended_archive ORDER BY symbol,asset_id
       ), bars AS (
         SELECT to_char(trading_date,'YYYY-MM-DD') AS date,close::text,volume::text
-        FROM psx_private.archive
+        FROM psx_private.extended_archive
         WHERE asset_id=coalesce($1::uuid,(SELECT id FROM catalog ORDER BY symbol,id LIMIT 1))
         ORDER BY trading_date DESC LIMIT 1500
       )
@@ -73,13 +73,15 @@ export function archiveRouter(reader: ReturnType<typeof localReader>) {
       res.json({data:null});
       return;
     }
+    const { all } = parse(z.strictObject({ all:z.literal('1').optional() }), req.query);
     const client = await reader.pool.connect();
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
       await client.query('SET LOCAL ROLE psx_reader');
-      const result = await client.query('SELECT report FROM psx_private.current_reports ORDER BY asset_id LIMIT 1');
+      const result = await client.query(`SELECT report FROM psx_private.extended_reports
+        ORDER BY (report->>'symbol'='OGDC') DESC,report->>'symbol',asset_id`);
       await client.query('COMMIT');
-      res.json({data:result.rows[0]?.report ?? null});
+      res.json({data:all ? result.rows.map(row=>row.report) : result.rows[0]?.report ?? null});
     } finally {
       client.release(true);
     }

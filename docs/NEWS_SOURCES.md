@@ -2,7 +2,13 @@
 
 ## Local use
 
-Apply [009](../database/migrations/009_news_world_bank.sql) with the project
+For combined coverage apply migrations through [015](../database/migrations/015_news_uk.sql)
+with the existing migrator, then set the development API process variable
+`IIPA_NEWS_MODE=pakistan-public` and restart. This selects both public feeds.
+Each feed has independent health, provenance, collection runs and replay.
+Switch to the World Bank alone without deleting previously accepted records.
+
+For World Bank only, apply [009](../database/migrations/009_news_world_bank.sql) with the project
 migrator on a disposable development database. Set the API process variable
 `IIPA_NEWS_MODE=world-bank-pk` in development and restart. The usual startup
 and 15-minute collector and authenticated admin replay use the same adapter.
@@ -11,7 +17,28 @@ fail closed. Production cannot select the external feed. Each mode reads
 only its own sources, articles and collection history. No account, paid
 subscription or credentials are required.
 
-## Evidence and limits
+## UK government announcements about Pakistan
+
+The [Search API](https://www.gov.uk/api/search.json?filter_world_locations=pakistan&filter_content_store_document_type=press_release&filter_content_store_document_type=world_news_story&filter_content_store_document_type=news_story&order=-public_timestamp&count=100&fields=link,title,public_timestamp,content_store_document_type)
+returns government news metadata. See [GOV.UK feed and reuse terms](https://www.gov.uk/help/terms-conditions#using-govuk-content).
+Contains public sector information licensed under the
+[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+Use only public Crown news metadata. Do not collect third-party articles,
+images, contact details, body text, logos or claims of endorsement.
+
+The [adapter](../services/api/src/news-uk.ts) selects the first 100 results
+for Pakistan across press releases, news stories and world news stories.
+It requires both a Pakistan or Pakistani mention and financial vocabulary
+in the title. Search timestamps may represent edits. Retain the first
+observed version per URL with its public timestamp in the summary. Leave
+publication and occurrence unknown. A public announcement event confirms
+only government reporting. For example, seeking investment does not confirm
+a completed investment. No ticker mappings, price impact or labels follow
+from a mention. The same request bounds as the World Bank adapter apply.
+No quota or completeness guarantee was verified. Keyword filters may miss
+stories and include marginal matches. The adapter requires no credentials.
+
+## World Bank evidence and limits
 
 The [World Bank Projects & Operations catalog](https://datacatalog.worldbank.org/search/dataset/0037800/world-bank-projects-operations)
 lists this public dataset under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

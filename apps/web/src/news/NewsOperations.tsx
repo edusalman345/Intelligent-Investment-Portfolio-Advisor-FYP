@@ -76,7 +76,7 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
 
   return <PageLayout eyebrow="FINANCIAL NEWS PROCESSING" title="News operations"
     description="Review source availability, collection outcomes and duplicate counts."
-    action={data && <Badge>{archive ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
+    action={data && <Badge>{data.sources.some(source => source.id === 'gov-uk-pk') ? 'Pakistan public sources' : archive ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
     {!data && loading && <ResourceState kind="loading" message="Loading news operations…"/>}
     {error && <ResourceState kind="error" message="News operations could not be loaded." onRetry={refresh}/>}
     {data && <>

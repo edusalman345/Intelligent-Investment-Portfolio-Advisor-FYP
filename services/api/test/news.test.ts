@@ -61,3 +61,27 @@ test('Pakistan approvals preserve title, separate date semantics and reject unre
   }
   assert.ok((await readBatch('sample-market-desk',async () => ({ status:200, items:[article] }))).error);
 });
+
+test('GOV.UK metadata requires Pakistani financial coverage, trusted paths and known timestamps', async () => {
+  const { ukReports } = await import('../src/news-uk.js');
+  const now = new Date('2026-01-01T00:00:00Z');
+  const record = {
+    title: 'Pakistan trade announcement', link: '/government/news/test-trade',
+    public_timestamp: '2025-08-01T12:00:00+01:00', content_store_document_type: 'press_release',
+  };
+  const parse = (patch: object) => ukReports({ results: [{ ...record, ...patch }] }, now);
+  const article = parse({})[0]!;
+  assert.equal(article.publishedAt, null);
+  assert.equal(article.url, 'https://www.gov.uk' + record.link);
+  assert.equal(article.id, parse({ title: 'Updated Pakistan trade announcement' })[0]?.id);
+  assert.match(article.summary, /Open Government Licence/);
+  assert.equal(categorize({ title: article.title, summary: '' }, 'gov-uk-pk').category, 'Economy');
+  assert.deepEqual(parse({ title: 'Pakistan visit' }), []);
+  assert.deepEqual(parse({ title: 'Overseas investment' }), []);
+  for (const patch of [{ link: '//invalid.example' }, { link: '/government/news/../test' },
+    { content_store_document_type: 'speech' }, { public_timestamp: '2027-01-01T00:00:00Z' }]) {
+    assert.throws(() => parse(patch));
+  }
+  const mixed = await readBatch('world-bank-pk', async () => ({ status: 200, items: [article] }));
+  assert.ok(mixed.error);
+});

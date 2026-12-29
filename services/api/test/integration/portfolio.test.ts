@@ -229,3 +229,37 @@ test('malformed identifiers and unsupported queries are rejected without SQL exe
   assert.equal((await api('post', '/watchlists').send({ name: 'Safe list', userId: randomUUID() })).status, 400);
   assert.equal((await pool.query('SELECT count(*)::int AS count FROM portfolios WHERE user_id=$1', [alice.id])).rows[0].count, 1);
 });
+
+test('manual PKR ledger enforces ownership, CSRF, currency, idempotency and reversals', async () => {
+  const root = '/pkr/portfolios';
+  const bob = await register('second-pkr@example.invalid');
+  const body = {name:'Manual ledger',baseCurrency:'PKR'};
+  await api('post',root).unset('X-CSRF-Token').send(body).expect(403);
+  await api('post',root).send({...body,baseCurrency:'USD'}).expect(400);
+  const created = await api('post',root).send(body).expect(201);
+  const path = root+'/'+created.body.data.id;
+  await api('get',path,bob).expect(404);
+  await api('get',path.replace('/pkr','')).expect(404);
+  const assetsRes = await api('get','/pkr/assets').expect(200);
+  const assetId = assetsRes.body.data[0].id;
+  const order = buy({currency:'PKR',assetId,quantity:'2',fees:'1'});
+  const tx = path+'/transactions';
+  await api('post',tx,bob).send(order).expect(404);
+  await api('post',tx).unset('X-CSRF-Token').send(order).expect(403);
+  await api('post',tx).send({...order,currency:'USD'}).expect(400);
+  await api('post',tx).send({...order,assetId:assets.fresh}).expect(404);
+  const placed = await api('post',tx).send(order).expect(201);
+  await api('post',tx).send(order).expect(200);
+  const position = (await api('get',path+'/holdings')).body.data[0];
+  assert.equal(position.averageCost,'10.50000000');
+  assert.equal(position.costCurrency,'PKR');
+  const valuation = (await api('get',path+'/valuation')).body.data;
+  assert.equal(valuation.positions[0].price,null);
+  assert.equal(valuation.unpricedPositionCount,1);
+  const reverse = tx+'/'+placed.body.data.id+'/reverse';
+  await api('post',reverse,bob).send({idempotencyKey:randomUUID()}).expect(404);
+  await api('post',reverse).send({idempotencyKey:randomUUID()}).expect(201);
+  assert.deepEqual((await api('get',path+'/holdings')).body.data,[]);
+  await api('post',tx).send(cash('DEPOSIT','12.35',{currency:'PKR'})).expect(201);
+  assert.equal((await api('get',path+'/valuation')).body.data.cashValue,'12.35000000');
+});

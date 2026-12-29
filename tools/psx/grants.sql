@@ -77,7 +77,7 @@ BEGIN
                       'reported_high','reported_low','reported_close','reported_volume',
                       'reported_value','cell_metadata','structure_class','quality_flags')))))
                 OR (has_column_privilege(principal,c.oid,a.attnum,'SELECT') AND NOT (
-                  (label='reader' AND c.relkind='v' AND c.relname IN ('history','discoverable','archive','current_reports'))
+                  (label='reader' AND c.relkind='v' AND c.relname IN ('history','discoverable','archive','current_reports','extended_archive','extended_reports'))
                   OR (label='importer' AND (
                     (c.relname='dataset_releases' AND a.attname IN
                       ('source_id','fingerprint','state','reconciliation','run_id'))
@@ -126,5 +126,5 @@ BEGIN
     psx_private.switch_release(uuid,uuid),psx_private.revoke_release(uuid)
     TO psx_reviewer;
 
-  GRANT SELECT ON psx_private.history,psx_private.discoverable,psx_private.archive,psx_private.current_reports TO psx_reader;
+  GRANT SELECT ON psx_private.history,psx_private.discoverable,psx_private.archive,psx_private.current_reports,psx_private.extended_archive,psx_private.extended_reports TO psx_reader;
 END $provision$;

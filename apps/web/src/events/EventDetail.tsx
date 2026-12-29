@@ -4,7 +4,7 @@ import { ConfidenceIndicator, PageLayout, PreviewIndicator, StatusIndicator } fr
 import { money } from '../format';
 import { Badge, Notice, Panel } from '../ui';
 import {
-  eventDetailsPath, eventStatusLabels, formatEventTime,
+  eventDetailsPath, eventFeedLabel, eventStatusLabels, formatEventTime,
   type DetectedEvent, type EventDataset, type EventEntity, type EventEvidenceRef,
 } from './model';
 import './event-detail.css';
@@ -217,7 +217,7 @@ export function EventDetail({ dataset, event, preview }: {
     heading.focus({ preventScroll: true });
   }, [event.id, navigationType]);
 
-  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview ? <PreviewIndicator/> : <Badge>{dataset.synthetic === false ? 'World Bank archive' : 'Synthetic data'}</Badge>}>
+  return <div ref={eventPage}><PageLayout eyebrow="EVENT DETECTION" title={event.title} description={event.summary} action={preview ? <PreviewIndicator/> : <Badge>{eventFeedLabel(dataset)}</Badge>}>
     <div className="event-detail">
       <nav className="event-detail-nav" aria-label="Event detail sections">
         <Link className="text-link" to="/events/feed">Back to events feed</Link>

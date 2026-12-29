@@ -1,6 +1,6 @@
+import { readPublicNews } from './news-public.js';
 import { z } from 'zod';
 
-const endpoint = 'https://search.worldbank.org/api/v2/projects?format=json&countrycode_exact=PK&rows=20&fl=id,project_name,boardapprovaldate,countrycode&sort=boardapprovaldate&order=desc';
 const detail = 'https://projects.worldbank.org/en/projects-operations/project-detail/';
 const project = z.object({
   id: z.string().regex(/^P[0-9]{6}$/),
@@ -29,24 +29,6 @@ export function projectReports(payload: unknown, now: Date) {
   });
 }
 
-export async function readWorldBank(signal: AbortSignal) {
-  const response = await fetch(endpoint, { signal, redirect: 'error', credentials: 'omit' });
-  if (response.status !== 200 || !response.body) {
-    await response.body?.cancel();
-    return { status: response.status, items: null };
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      size += chunk.value.byteLength;
-      if (size > 512 * 1024) throw new Error('Source response too large');
-      chunks.push(chunk.value);
-    }
-  } finally { await reader.cancel(); }
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-  return { status: 200, items: projectReports(JSON.parse(text), new Date()) };
+export function readWorldBank(signal: AbortSignal) {
+  return readPublicNews('world-bank-pk', signal, projectReports);
 }

@@ -1,15 +1,15 @@
 # IIPA project context
 
-## Current local pilot, 2026-12-29
+## Current M1-M6 integration, 2026-12-29
 
-Resume in .tmp/official on feature/official-psx-local, stacked on #11
-at 9de3d35. Compare a3eaee7..HEAD and local edits. Read the
-[academic handoff](docs/PSX_ACADEMIC.md) and [local policy](docs/PSX_LOCAL_CUSTODY.md).
-Local-only tools support authorized intake and analysis. Keep all
-private runtime evidence with the custodian. Respect earlier worktrees
-and proposed 003. Verify draft CI and obtain human review before considering
-merge. Confirm current rights before further use. No merge, deployment,
-public distribution or M7-M9 work. Older intake gates below are historical.
+Resume in .tmp/integrated on feature/psx-m1-m6 stacked on PR #12
+at a95c2ee. Compare a95c2ee..HEAD and check the worktree. Preserve
+the primary checkout, reserved 003 and earlier worktrees.
+See [integration notes](docs/PSX_M1_M6.md), [local policy](docs/PSX_LOCAL_CUSTODY.md)
+and [academic handoff](docs/PSX_ACADEMIC.md). Respect the existing release
+and rights window. Keep runtime evidence private. Verify latest branch
+CI and obtain independent human database/security review before merge.
+No merge, deployment or M7-M9 work.
 
 ## Previous public-data checkpoint
 

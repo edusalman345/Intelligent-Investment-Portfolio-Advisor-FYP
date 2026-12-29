@@ -1,3 +1,4 @@
+import { HeadlineAnalysis } from './HeadlineAnalysis';
 import { HistoricalAnalysis } from './HistoricalAnalysis';
 import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -58,7 +59,7 @@ export function IntelligenceOverview({ adapter, preview }: { adapter: Intelligen
     <HistoricalAnalysis/>
     {loading ? <ResourceState kind="loading" message="Loading intelligence"/>
       : error ? <ResourceState kind="error" message="Intelligence could not be loaded." onRetry={refresh}/>
-      : !data?.signals.length ? <ResourceState kind="empty" message={data?.synthetic === false ? "No active article signals for this archive." : "No active signals. An administrator must train and activate a synthetic batch."}/> : <>
+      : !data?.signals.length ? <ResourceState kind="empty" message={data?.synthetic === false ? "Open Sentiment analysis to review available headlines." : "No active signals. An administrator must train and activate a synthetic batch."}/> : <>
         <div className="intelligence-metrics">{Object.entries(kinds).map(([kind, value]) => <FinancialMetric
           key={kind} label={`${value.name} signals`} value={String(data.signals.filter(signal => signal.kind === kind).length)}/>)}</div>
         <Panel title="Recent signals" subtitle="Select a signal to open its analysis and evidence">
@@ -84,7 +85,9 @@ export function SignalScreen({ adapter, kind, preview }: { adapter: Intelligence
     {kind !== 'sentiment' && <HistoricalAnalysis/>}
     {loading ? <ResourceState kind="loading" message="Loading signals"/>
       : error ? <ResourceState kind="error" message="Signals could not be loaded." onRetry={refresh}/>
-      : data?.signals.length ? <SignalResults data={data} kind={kind}/> : <ResourceState kind="empty" message={data?.synthetic === false ? "No active article signals for this archive." : "No active signals. An administrator must train and activate a synthetic batch."}/>}
+      : data?.synthetic === false ? (kind === 'sentiment' ? <HeadlineAnalysis/>
+        : <Notice>Historical activity is available only to authorized accounts with eligible market data.</Notice>)
+      : data?.signals.length ? <SignalResults data={data} kind={kind}/> : <ResourceState kind="empty" message="No active signals. An administrator must train and activate a synthetic batch."/>}
   </PageLayout>;
 }
 
