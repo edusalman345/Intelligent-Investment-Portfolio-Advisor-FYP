@@ -79,3 +79,19 @@ test('project links use board dates, never common ingestion time or invented tic
   assert.equal(rows[0]?.event.classifications[0]?.label, 'Development finance');
   assert.equal(relateEvents(rows.map(row => row.event), articles).length, 1);
 });
+
+test('GOV.UK classification identifies the announcement only, with no date or issuer inference', () => {
+  const article = {
+    ...story('uk-test', 'The UK government issued a financial news update about Pakistan.'),
+    title: 'PSO reported a profit.', publishedAt: null, sourceId: 'gov-uk-pk',
+  };
+  const rows = detectEvents({ ...feed(article), synthetic: false, assets: [] }, when);
+  assert.equal(rows.length, 1);
+  const event = rows[0]!.event;
+  assert.equal(event.occurredAt, null);
+  assert.deepEqual(event.assetIds, []);
+  assert.deepEqual(event.entityIds, ['uk-government']);
+  assert.equal(event.classifications[0]?.label, 'Public announcement');
+  assert.equal(event.evidence[0]?.trigger?.field, 'summary');
+  assert.match(event.significance.factors[0]?.assessment ?? '', /GOV.UK/);
+});

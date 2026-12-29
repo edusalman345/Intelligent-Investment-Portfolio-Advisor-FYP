@@ -3,9 +3,10 @@ import type {
   EventType, NewsArticle, NewsAsset, NewsFeed,
 } from '@ifms/contracts';
 
-export const detectorVersion = 'english-rules-1.3';
+export const detectorVersion = 'english-rules-1.4';
 type Rule = { topic: string; pattern: RegExp; labels: EventType[]; points: number };
 const rules: Rule[] = [
+  { topic: 'Public announcement', pattern: /\bissued a financial news update\b/i, labels: ['Public announcement'], points: 15 },
   { topic: 'Project approval', pattern: /\bapproved project financing\b/i, labels: ['Development finance'], points: 25 },
   { topic: 'Dividend', pattern: /\b(?:cash |interim |final )?dividend\b/i, labels: ['Company development'], points: 35 },
   { topic: 'Results', pattern: /\b(?:profit|earnings|loss|revenue)\b/i, labels: ['Company development'], points: 30 },
@@ -19,6 +20,7 @@ const assertion = /\b(?:announc(?:ed|es)|report(?:ed|s)|declar(?:ed|es)|rais(?:e
 const uncertain = /\b(?:not|no|denied|would|could|should|may|might|if|plan(?:s|ned)?|possible|expects?|expected|forecast|rumou?r|opinion|scenario|likely|potential)\b/i;
 
 const dictionary: readonly [string, string, EventEntity['kind'], RegExp][] = [
+  ['uk-government', 'UK government', 'Organization', /\bUK government\b/i],
   ['world-bank', 'World Bank', 'Organization', /\bWorld Bank\b/i],
   ['SBP', 'State Bank of Pakistan', 'Organization', /\b(?:State Bank of Pakistan|SBP)\b/i],
   ['PSX', 'Pakistan Stock Exchange', 'Organization', /\b(?:Pakistan Stock Exchange|PSX)\b/i],
@@ -81,7 +83,7 @@ function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string
     version: 'general-1', assessedAt: cutoff,
     note: 'Rule weights use the reported category, scope and presence of a measured change. No independent market confirmation.',
     factors: [
-      { name: 'Source quality', assessment: rule.topic === 'Project approval' ? 'World Bank project record. IIPA generated the summary.' : 'Synthetic article. Source reliability is unverified.', evidence },
+      { name: 'Source quality', assessment: rule.topic === 'Public announcement' ? 'GOV.UK announcement metadata. IIPA generated the summary.' : rule.topic === 'Project approval' ? 'World Bank project record. IIPA generated the summary.' : 'Synthetic article. Source reliability is unverified.', evidence },
       { name: 'Corroboration', assessment: null, evidence: [] },
       { name: 'Event category', assessment: rule.topic + ' (+' + rule.points + ' points)', evidence },
       { name: 'Magnitude', assessment: quantified ? quantified + ' (+10 points)' : null, evidence: quantified ? evidence : [] },
@@ -106,7 +108,7 @@ function available(article: NewsArticle, cutoff: number) {
 export function detectEvents(feed: NewsFeed, cutoff: string) {
   const real = feed.synthetic === false;
   if (feed.synthetic !== true && !(real && !feed.assets.length && feed.groups.every(({ canonical, duplicates }) =>
-    canonical.sourceId === 'world-bank-pk' && !canonical.assetIds.length && !duplicates.length))) {
+    ['world-bank-pk','gov-uk-pk'].includes(canonical.sourceId) && !canonical.assetIds.length && !duplicates.length))) {
     throw new Error('Unsupported event provenance.');
   }
   const records: { event: DetectedEvent; entities: EventEntity[]; articleId: string }[] = [];
@@ -116,12 +118,14 @@ export function detectEvents(feed: NewsFeed, cutoff: string) {
     for (const field of ['summary', 'title'] as const) {
       for (const sentence of article[field].matchAll(/(?:[^.!?;]|\.(?=\d))+[.!?;]?/g)) {
         const text = sentence[0];
-        if (real && (field !== 'summary' || !occurrenceDate(text, cutoff))) continue;
+        if (real && field !== 'summary') continue;
+        if (article.sourceId === 'world-bank-pk' && !occurrenceDate(text, cutoff)) continue;
         if (!assertion.test(text) || uncertain.test(text) || text.endsWith('?')) continue;
         const { entities, mentions } = resolveEntities(text, field, sentence.index, feed.assets);
         const scoped = entities.some(entity => entity.status === 'resolved' && entity.kind !== 'Sector');
         for (const rule of rules) {
-          if (real !== (rule.topic === 'Project approval')) continue;
+          if ((article.sourceId === 'world-bank-pk') !== (rule.topic === 'Project approval')) continue;
+          if ((article.sourceId === 'gov-uk-pk') !== (rule.topic === 'Public announcement')) continue;
           const match = rule.pattern.exec(text);
           if (!match || seen.has(rule.topic)) continue;
           seen.add(rule.topic);
@@ -138,7 +142,7 @@ export function detectEvents(feed: NewsFeed, cutoff: string) {
             event: {
               id: article.id + '-' + rule.topic.toLowerCase().replaceAll(' ', '-'),
               title: rule.topic + ' - ' + article.title, summary: text.trim(),
-              occurredAt: occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
+              occurredAt: article.sourceId === 'gov-uk-pk' ? null : occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
               status: identified ? 'identified' : 'insufficient',
               statusNote: identified ? null : 'Insufficient evidence to resolve the subject or assign a supported event type.',
               classifications: rule.labels.map(label => ({ label, confidence, method: 'Assertion and trigger rules', version: detectorVersion })),

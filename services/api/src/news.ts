@@ -9,11 +9,16 @@ import { assets, categorize, nearDuplicate, readBatch, sourceId, type Report, ty
 
 export function newsProvenance() {
   const mode = process.env.IIPA_NEWS_MODE;
-  if (mode === 'world-bank-pk' && ['development', 'test'].includes(process.env.NODE_ENV || 'development')) {
-    return 'world-bank-pk-v1';
+  if (['development', 'test'].includes(process.env.NODE_ENV || 'development')) {
+    if (mode === 'world-bank-pk') return 'world-bank-pk-v1';
+    if (mode === 'pakistan-public') return 'pakistan-public';
   }
   if (!mode || mode === 'synthetic') return 'synthetic-v1';
   throw new HttpError(503, 'SOURCE_UNAVAILABLE', 'This source is unavailable.');
+}
+
+function allowedOrigins(provenance = newsProvenance()) {
+  return provenance === 'pakistan-public' ? ['world-bank-pk-v1', 'gov-uk-pk-v1'] : [provenance];
 }
 
 const runColumns = `id, source_id AS "sourceId", started_at AS "startedAt", finished_at AS "finishedAt",
@@ -32,21 +37,21 @@ async function saveReport(client: PoolClient, source: SourceId, item: Report) {
     ORDER BY (canonical_url=$1) DESC, ingested_at, id LIMIT 100`, [item.url,item.discoveredAt,item.assetIds]);
   const canonical = matches.rows.find(row => row.url === item.url || nearDuplicate(item,row));
   // The institution name in the template is not evidence of a banking topic.
-  const real = source === 'world-bank-pk';
-  const { category, confidence } = categorize(real ? { title: item.title, summary: '' } : item);
+  const real = source === 'world-bank-pk' || source === 'gov-uk-pk';
+  const { category, confidence } = categorize(real ? { title: item.title, summary: '' } : item, source);
   await client.query(`INSERT INTO news_articles
     (id,source_id,external_id,canonical_id,canonical_url,title,summary,category,category_method,
      category_confidence,asset_ids,published_at,discovered_at)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$13,$9,$10,$11,$12)`,
   [item.id, source, item.externalId, canonical?.id ?? null, item.url, item.title, item.summary,
     category, confidence, item.assetIds, item.publishedAt, item.discoveredAt,
-    real ? 'Project title keyword share v1' : 'Keyword share v1']);
+    source === 'gov-uk-pk' ? 'News title keyword share v2' : real ? 'Project title keyword share v1' : 'Keyword share v1']);
   return !canonical;
 }
 
 async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollectionRun> {
   const provenance = newsProvenance();
-  const active = await pool.query('SELECT 1 FROM news_sources WHERE id=$1 AND enabled AND provenance=$2', [source, provenance]);
+  const active = await pool.query('SELECT 1 FROM news_sources WHERE id=$1 AND enabled AND provenance=ANY($2::text[])', [source, allowedOrigins(provenance)]);
   if (!active.rowCount) throw new HttpError(409,'SOURCE_UNAVAILABLE','This source is unavailable.');
   const started = new Date();
   const batch = await readBatch(source);
@@ -56,7 +61,7 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
     // Short critical section across sources to serialize canonical matching with inserts.
     await client.query('SELECT pg_advisory_xact_lock(7402306)');
     const allowed = await client.query(`SELECT 1 FROM news_sources
-      WHERE id=$1 AND enabled AND provenance=$2 FOR UPDATE`, [source, provenance]);
+      WHERE id=$1 AND enabled AND provenance=ANY($2::text[]) FOR UPDATE`, [source, allowedOrigins(provenance)]);
     if (!allowed.rowCount) throw new HttpError(409,'SOURCE_UNAVAILABLE','This source is unavailable.');
 
     const received = batch.items?.length ?? 0;
@@ -80,7 +85,7 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
 
 async function sources(pool: Pool) {
   const result = await pool.query<NewsSource>(`SELECT id,name,description,health FROM news_sources
-    WHERE enabled AND provenance=$1 ORDER BY name`, [newsProvenance()]);
+    WHERE enabled AND provenance=ANY($1::text[]) ORDER BY name`, [allowedOrigins()]);
   return result.rows;
 }
 
@@ -100,7 +105,7 @@ export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
     a.canonical_url AS url,a.title,a.summary,a.category,a.category_method AS "categoryMethod",a.category_confidence AS "categoryConfidence",
     a.asset_ids AS "assetIds",a.published_at AS "publishedAt",a.discovered_at AS "discoveredAt",
     a.ingested_at AS "ingestedAt" FROM news_articles a JOIN news_sources s ON a.source_id=s.id
-    WHERE s.enabled AND s.provenance=$1 ORDER BY a.discovered_at DESC, a.id`, [provenance]);
+    WHERE s.enabled AND s.provenance=ANY($1::text[]) ORDER BY a.discovered_at DESC, a.id`, [allowedOrigins(provenance)]);
 
   const duplicates = new Map<string, NewsArticle[]>();
   const canonical: NewsArticle[] = [];
@@ -123,8 +128,8 @@ export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Pro
   });
   router.get('/news/operations', requireAdmin, async (_req,res) => {
     const result = await pool.query<NewsCollectionRun>(`SELECT ${runColumns}
-      FROM news_collection_runs WHERE source_id IN (SELECT id FROM news_sources WHERE provenance=$1)
-      ORDER BY started_at DESC, id LIMIT 100`, [newsProvenance()]);
+      FROM news_collection_runs WHERE source_id IN (SELECT id FROM news_sources WHERE provenance=ANY($1::text[]))
+      ORDER BY started_at DESC, id LIMIT 100`, [allowedOrigins()]);
     res.json({ data: { sources: await sources(pool), runs: result.rows } });
   });
   router.get('/news/:id', requireAuth, async (req,res) => {

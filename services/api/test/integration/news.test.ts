@@ -72,7 +72,11 @@ test('real and fixture news are isolated across source switches and retries', as
   await resetDatabase(pool);
   process.env.IIPA_NEWS_MODE = 'synthetic';
   await collectNews(pool);
-  const stub = t.mock.method(globalThis, 'fetch', async () => Response.json({ projects: {
+  const stub = t.mock.method(globalThis, 'fetch', async (url: string) => url.startsWith('https://www.gov.uk/')
+    ? Response.json({ results: [{
+      title: 'Pakistan trade test', content_store_document_type: 'press_release',
+      link: '/government/news/pakistan-trade-test', public_timestamp: '2023-01-01T01:30:00Z',
+    }] }) : Response.json({ projects: {
     P123456: {
       id: 'P123456', project_name: 'Test project', countrycode: ['PK'],
       boardapprovaldate: '2022-03-04T00:00:00Z',
@@ -94,6 +98,19 @@ test('real and fixture news are isolated across source switches and retries', as
   assert.deepEqual(feed.groups.map(group => group.canonical.id),['wb-p123456']);
   assert.deepEqual(feed.assets,[]);
   assert.equal(feed.groups[0]?.canonical.category, 'Uncategorized');
+  process.env.IIPA_NEWS_MODE = 'pakistan-public';
+  await collectNews(pool);
+  await collectNews(pool);
+  await refreshEvents(pool);
+  const combined = await readNewsFeed(pool);
+  assert.equal(combined.synthetic, false);
+  assert.deepEqual(combined.groups.map(group => group.canonical.sourceId).sort(), ['gov-uk-pk','world-bank-pk']);
+  const announcements = await pool.query("SELECT record FROM detected_events WHERE article_id LIKE 'uk-%'");
+  assert.equal(announcements.rowCount, 1);
+  assert.equal(announcements.rows[0].record.occurredAt, null);
+  assert.equal(announcements.rows[0].record.classifications[0].label, 'Public announcement');
+  process.env.IIPA_NEWS_MODE = 'world-bank-pk';
+  assert.equal((await readNewsFeed(pool)).groups.length, 1);
   process.env.IIPA_NEWS_MODE = 'synthetic';
   assert.equal((await readNewsFeed(pool)).groups.length,8);
   process.env.IIPA_NEWS_MODE = 'bad-mode';

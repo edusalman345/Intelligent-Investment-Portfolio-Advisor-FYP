@@ -1,3 +1,4 @@
+import { readUkNews } from './news-uk.js';
 import { readWorldBank } from './news-world-bank.js';
 import { z } from 'zod';
 
@@ -9,7 +10,7 @@ export const assets = [
   { id: 'SYS', symbol: 'SYS', name: 'Systems Limited' },
 ];
 
-export const sourceId = z.enum(['world-bank-pk', 'sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
+export const sourceId = z.enum(['world-bank-pk', 'gov-uk-pk', 'sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
 export type SourceId = z.infer<typeof sourceId>;
 const key = z.string().regex(/^[a-z0-9-]{1,100}$/);
 const report = z.object({
@@ -51,6 +52,7 @@ const wire = [
 type Source = (id: SourceId, signal: AbortSignal) => Promise<{ status: number; items: unknown }>;
 const provider: Source = async (id, signal) => {
   switch (id) {
+    case 'gov-uk-pk': return readUkNews(signal);
     case 'world-bank-pk': return readWorldBank(signal);
     case 'sample-market-desk': return { status: 200, items: desk };
     case 'sample-economy-wire': return { status: 200, items: wire };
@@ -58,7 +60,7 @@ const provider: Source = async (id, signal) => {
   }
 };
 
-export async function readBatch(id: SourceId, source: Source = provider, timeout = id === 'world-bank-pk' ? 10000 : 3000) {
+export async function readBatch(id: SourceId, source: Source = provider, timeout = id.startsWith('sample-') ? 3000 : 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
@@ -71,6 +73,9 @@ export async function readBatch(id: SourceId, source: Source = provider, timeout
     if (response.status !== 200) return { error: 'Source unavailable.' };
     const schema: z.ZodType<Report> = id === 'world-bank-pk' ? report.extend({
       url: z.string().regex(/^https:\/\/projects\.worldbank\.org\/en\/projects-operations\/project-detail\/P[0-9]{6}$/),
+      publishedAt: z.null(), assetIds: z.array(z.never()).max(0),
+    }) : id === 'gov-uk-pk' ? report.extend({
+      url: z.string().regex(/^https:\/\/www\.gov\.uk\/government\/news\/[a-z0-9-]{1,240}$/),
       publishedAt: z.null(), assetIds: z.array(z.never()).max(0),
     }) : report;
     const parsed = z.array(schema.refine(dated)).max(100).safeParse(response.items);
@@ -88,9 +93,13 @@ const taxonomy = {
   Economy: ['policy','rate','inflation','gdp'],
 };
 
-export function categorize(item: Pick<Report,'title'|'summary'>) {
+const publicTaxonomy = {
+  ...taxonomy, Economy: [...taxonomy.Economy,'jetco','trade','exports','imports','investment','aid','finance','business'],
+};
+
+export function categorize(item: Pick<Report,'title'|'summary'>, source?: SourceId) {
   const words = new Set((item.title + ' ' + item.summary).toLowerCase().match(/[a-z]+/g));
-  const scores = Object.entries(taxonomy).map(([category, terms]) => ({
+  const scores = Object.entries(source === 'gov-uk-pk' ? publicTaxonomy : taxonomy).map(([category, terms]) => ({
     category, count: terms.filter(word => words.has(word)).length,
   })).sort((a,b) => b.count - a.count);
   const top = scores[0]!;

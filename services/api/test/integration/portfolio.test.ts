@@ -229,3 +229,110 @@ test('malformed identifiers and unsupported queries are rejected without SQL exe
   assert.equal((await api('post', '/watchlists').send({ name: 'Safe list', userId: randomUUID() })).status, 400);
   assert.equal((await pool.query('SELECT count(*)::int AS count FROM portfolios WHERE user_id=$1', [alice.id])).rows[0].count, 1);
 });
+
+test('manual PKR ledger enforces ownership, CSRF, currency, idempotency and reversals', async () => {
+  const root = '/pkr/portfolios';
+  const bob = await register('second-pkr@example.invalid');
+  const body = {name:'Manual ledger',baseCurrency:'PKR'};
+  await api('post',root).unset('X-CSRF-Token').send(body).expect(403);
+  await api('post',root).send({...body,baseCurrency:'USD'}).expect(400);
+  const created = await api('post',root).send(body).expect(201);
+  const path = root+'/'+created.body.data.id;
+  await api('get',path,bob).expect(404);
+  await api('get',path.replace('/pkr','')).expect(404);
+  const assetsRes = await api('get','/pkr/assets').expect(200);
+  const assetId = assetsRes.body.data[0].id;
+  const order = buy({currency:'PKR',assetId,quantity:'2',fees:'1'});
+  const tx = path+'/transactions';
+  await api('post',tx,bob).send(order).expect(404);
+  await api('post',tx).unset('X-CSRF-Token').send(order).expect(403);
+  await api('post',tx).send({...order,currency:'USD'}).expect(400);
+  await api('post',tx).send({...order,assetId:assets.fresh}).expect(404);
+  const placed = await api('post',tx).send(order).expect(201);
+  await api('post',tx).send(order).expect(200);
+  const position = (await api('get',path+'/holdings')).body.data[0];
+  assert.equal(position.averageCost,'10.50000000');
+  assert.equal(position.costCurrency,'PKR');
+  const valuation = (await api('get',path+'/valuation')).body.data;
+  assert.equal(valuation.positions[0].price,null);
+  assert.equal(valuation.unpricedPositionCount,1);
+  const reverse = tx+'/'+placed.body.data.id+'/reverse';
+  await api('post',reverse,bob).send({idempotencyKey:randomUUID()}).expect(404);
+  await api('post',reverse).send({idempotencyKey:randomUUID()}).expect(201);
+  assert.deepEqual((await api('get',path+'/holdings')).body.data,[]);
+  await api('post',tx).send(cash('DEPOSIT','12.35',{currency:'PKR'})).expect(201);
+  assert.equal((await api('get',path+'/valuation')).body.data.cashValue,'12.35000000');
+});
+
+async function pkrLedger() {
+  const created = await api('post','/pkr/portfolios').send({name:'PKR',baseCurrency:'PKR'}).expect(201);
+  const root = '/pkr/portfolios/'+created.body.data.id;
+  const tx = root+'/transactions';
+  const read = async (resource: string) => (await api('get',root+'/'+resource).expect(200)).body.data;
+  return {root, tx, read};
+}
+
+test('PKR nested resources and mutation routes reject unauthorized access', async () => {
+  const {root,tx} = await pkrLedger();
+  const other = await register('other-pkr@example.invalid');
+  for (const suffix of ['', '/transactions', '/holdings', '/valuation', '/valuation/history']) {
+    await request(app).get('/api/v1'+root+suffix).expect(401);
+    await api('get',root+suffix,other).expect(404);
+  }
+  await api('patch',root,other).send({name:'Other'}).expect(404);
+  await api('delete',root,other).expect(404);
+  await api('patch',root).send({baseCurrency:'USD'}).expect(400);
+  await api('get','/pkr/portfolios/'+portfolioId).expect(404);
+  await api('post',tx).set('Origin','https://invalid.example').send(cash('DEPOSIT','1',{currency:'PKR'})).expect(403);
+  await api('delete',root).unset('X-CSRF-Token').expect(403);
+  await api('delete',root).expect(200);
+  await api('post',tx).send(cash('DEPOSIT','1',{currency:'PKR'})).expect(409);
+});
+
+test('PKR concurrent sales serialize and failed purchase reversal rolls back the entire write', async () => {
+  const {tx,read} = await pkrLedger();
+  const assetId = (await api('get','/pkr/assets').expect(200)).body.data[0].id;
+  const trade = {currency:'PKR',assetId,quantity:'1.5',price:'12.30',fees:'0.15'};
+  await api('post',tx).send(buy({...trade,quantity:'0'})).expect(400);
+  await api('post',tx).send(buy({...trade,price:'-1'})).expect(400);
+  const purchase = await api('post',tx).send(buy(trade)).expect(201);
+  const sells = await Promise.all([1,2].map(() => api('post',tx).send(
+    buy({...trade,type:'SELL',quantity:'1',occurredAt:date(2)}))));
+  assert.deepEqual(sells.map(r=>r.status).sort(),[201,409]);
+  const before = await read('holdings');
+  assert.equal(before.length,1);
+  assert.equal(before[0].quantity,'0.50000000');
+  assert.equal(before[0].averageCost,'12.40000000');
+  const history = await read('valuation/history');
+  assert.equal(history.length,3);
+  const reverse = tx+'/'+purchase.body.data.id+'/reverse';
+  await api('post',reverse).unset('X-CSRF-Token').send({idempotencyKey:randomUUID()}).expect(403);
+  const failed = await api('post',reverse).send({idempotencyKey:randomUUID()}).expect(409);
+  assert.equal(failed.body.error.code,'INSUFFICIENT_HOLDINGS');
+  assert.deepEqual(await read('holdings'),before);
+  assert.deepEqual(await read('valuation/history'),history);
+  assert.equal((await read('transactions')).length,2);
+  assert.equal((await read('valuation')).cashValue,'0.00000000');
+  assert.deepEqual(await holding(),[]);
+});
+
+test('PKR cash uses eight-place decimals and rejects overdrafts and duplicate reversals', async () => {
+  const {tx,read} = await pkrLedger();
+  const post = (type:string,amount:string,hours:number) =>
+    api('post',tx).send(cash(type,amount,{currency:'PKR',occurredAt:date(hours)}));
+  const deposit = await post('DEPOSIT','100.00000001',5).expect(201);
+  await post('DIVIDEND','0.20',4).expect(201);
+  await post('WITHDRAWAL','90.10',3).expect(201);
+  const fee = await post('FEE','0.10',2).expect(201);
+  await post('WITHDRAWAL','10.00000002',1).expect(409);
+  await api('post',tx+'/'+deposit.body.data.id+'/reverse').send({idempotencyKey:randomUUID()}).expect(409);
+  assert.equal((await read('valuation')).cashValue,'10.00000001');
+  const reverse = tx+'/'+fee.body.data.id+'/reverse';
+  const retry = {idempotencyKey:randomUUID()};
+  await api('post',reverse).send(retry).expect(201);
+  await api('post',reverse).send(retry).expect(200);
+  await api('post',reverse).send({idempotencyKey:randomUUID()}).expect(409);
+  assert.equal((await read('valuation')).cashValue,'10.10000001');
+  assert.equal((await read('transactions')).length,5);
+  assert.equal((await read('valuation/history')).length,6);
+});

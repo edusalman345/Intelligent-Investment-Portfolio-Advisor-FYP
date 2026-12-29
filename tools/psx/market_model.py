@@ -24,7 +24,11 @@ def evaluate(profile):
     if len(partitions["train"]) < 60 or min(map(len, partitions.values())) < 10:
         raise ValueError("Insufficient eligible history")
 
+    volume_only = profile["version"] == "psx-volume-v1"
+
     def matrix(items):
+        if volume_only:
+            return [[s["volume_z"], s["volume_change"]] for s in items]
         return [[s["close_z"], s["volume_z"], s["volume_change"]] for s in items]
 
     params = dict(n_estimators=200, contamination=0.05, random_state=42, n_jobs=1)
@@ -44,7 +48,7 @@ def evaluate(profile):
         }
     last = samples[-1]
     return {
-        "version": "isolation-v1", "features": profile["version"], "library": __version__,
+        "version": "volume-isolation-v1" if volume_only else "isolation-v1", "features": profile["version"], "library": __version__,
         "config": params, "seconds": round(duration, 6), "partitions": results,
         "asOf": last["trading_date"].isoformat(), "trend": last["volume_direction"],
         "change": last["volume_change"], "alert": bool(flags[-1]), "baseline": last["anomaly"],

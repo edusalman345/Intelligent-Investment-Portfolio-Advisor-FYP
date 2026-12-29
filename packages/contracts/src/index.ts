@@ -40,3 +40,4 @@ export interface HistoricalReport {
     start: string; end: string; size: number; alerts: number; baseline: number; both: number;
   }>;
 }
+export * from './sentiment.js';

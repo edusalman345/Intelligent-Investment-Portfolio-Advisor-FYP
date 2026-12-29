@@ -86,3 +86,18 @@ columns predictions in report order. Precision, recall and F1 use equal
 class weights, with zero for undefined scores. Durations measure fit time
 including vectorization and vary by machine. [ProsusAI FinBERT](https://huggingface.co/ProsusAI/finbert)
 already trained on PhraseBank, so an independent comparison needs other labels.
+
+## Local headline inference
+
+Use the benchmark command above with an absolute, new private output filename.
+Set the API's IIPA_SENTIMENT_MODEL to that file and select a real local news
+feed with IIPA_NEWS_MODE. Restart the development API, sign in and open
+/intelligence/sentiment. Unset the model path and restart to disable it.
+
+The authenticated GET /api/v1/intelligence/sentiment scores up to 50 canonical
+titles from the selected feed without persisting predictions. The isolated
+Python worker checks the exact fpb-v1 model digest excluding training durations.
+It uses the validation-selected unigram counts and multinomial naive Bayes
+weights, abstaining when every token is unknown. The score is an uncalibrated
+posterior over sentiment classes. Pakistan-specific accuracy is unknown.
+No article text or model parameters are sent to an external provider.

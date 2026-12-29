@@ -1,7 +1,12 @@
 import type { DetectedEvent, EventDataset, EventStatus } from '@ifms/contracts';
 export type { EventType, EventStatus, SignificanceLevel, EvidenceKind, EventEvidenceRef, EventClassification, EventEntity, SignificanceFactor, EventSignificance, DetectedEvent, EventRelation, EventSignalEvidence, MarketObservationEvidence, EventDataset } from '@ifms/contracts';
 
-export const eventTypes = ['Sector development', 'Company development', 'Market activity', 'Monetary policy', 'Development finance'] as const;
+export function eventFeedLabel(dataset: EventDataset) {
+  if (dataset.synthetic !== false) return 'Synthetic data';
+  return dataset.articles.some(item => item.id.startsWith('uk-')) ? 'Pakistan public sources' : 'World Bank archive';
+}
+
+export const eventTypes = ['Sector development', 'Company development', 'Market activity', 'Monetary policy', 'Development finance', 'Public announcement'] as const;
 export const eventStatusLabels: Record<EventStatus, string> = {
   identified: 'Identified',
   conflicting: 'Conflicting evidence',
