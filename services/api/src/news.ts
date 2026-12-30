@@ -1,3 +1,4 @@
+import { readSbpSpeeches } from './news-free-sbp.js';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
@@ -118,7 +119,15 @@ export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
     else canonical.push(article);
   }
   const groups = canonical.map(article => ({ canonical: article, duplicates: duplicates.get(article.id) ?? [] }));
-  return { groups, sources: await sources(pool), categories: [...categories].sort(), assets: provenance === 'synthetic-v1' ? assets : [], synthetic: provenance === 'synthetic-v1' };
+  // Editorial references are separate from automatically ingested articles and events.
+  const references = provenance === 'pakistan-public' ? {sbpReferences:[
+    { symbol:'SBP', date:'2026-12-14', title:'Monetary Policy Statement',
+      url:'https://www.sbp.org.pk/assets/documents/press-release/PR-14-December-2026.pdf' },
+    { symbol:'SBP', date:'2026-10-26', title:'Monetary Policy Statement',
+      url:'https://www.sbp.org.pk/assets/documents/press-release/PR-26-Oct-2026-Eng.pdf' },
+    ...await readSbpSpeeches(),
+  ]} : {};
+  return { ...references, groups, sources: await sources(pool), categories: [...categories].sort(), assets: provenance === 'synthetic-v1' ? assets : [], synthetic: provenance === 'synthetic-v1' };
 }
 
 export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Promise<unknown>) {

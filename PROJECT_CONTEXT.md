@@ -1,6 +1,26 @@
 # IIPA project context
 
-## Current M1-M6 integration, 2026-12-29
+## Current localhost source integration, 2026-12-31
+
+Resume in .tmp/integrated on feature/free-pakistan-sources based on PR #13
+at 7c84e6f. Compare 7c84e6f..HEAD and inspect local changes separately.
+[Delayed market guide](docs/FREE_MARKET.md) and [announcement sources](docs/FREE_NEWS.md)
+cover permissions, expiry and tests. See services/api/src/local-sources.ts
+and apps/web/src/pages/PakistanSources.tsx. No new migrations, reimport,
+valuation or ML permissions. The independently gated announcement feed
+remains disabled. The local API reuses the existing application and archive
+databases. Existing collection writes only through normal public feed polling.
+Do not use the older primary checkout or proposed 003.
+
+Local source checks covered typecheck, lint, build, npm test, authenticated
+browser flows and signed-out denial. The moderate dev dependency finding
+was addressed by updating the minimatch override and lockfile. Check the
+latest CI and obtain human review before any merge. No deployment.
+Next work depends on approved company announcement and domestic feed use,
+independently labeled data, and permission for any new persistent history.
+Keep private runtime evidence and local launcher configuration out of Git.
+
+## Previous M1-M6 integration, 2026-12-29
 
 Resume in .tmp/integrated on feature/psx-m1-m6 stacked on PR #12
 at a95c2ee. Draft #13 implements the isolated PKR API at 6f88be6.

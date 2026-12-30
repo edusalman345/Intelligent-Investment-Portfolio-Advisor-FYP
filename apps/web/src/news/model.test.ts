@@ -56,3 +56,13 @@ describe('news frontend data', () => {
     expect(await adapter.loadFeed()).toEqual(feed);
   });
 });
+
+it('uses attributed update and approval dates separately from ingestion and publication',async ()=>{
+  const example = (await createNewsFixtureAdapter().loadFeed()).groups[0]!.canonical;
+  const uk = {...example,sourceId:'gov-uk-pk',publishedAt:null,
+    summary:'GOV.UK public timestamp 2026-01-10T20:05:00Z. Contains public sector information.'};
+  expect(newsDate(uk,'source')).toBe('2026-01-11');
+  expect(newsDate(uk,'published')).toBeNull();
+  expect(newsDate({...uk,sourceId:'world-bank-pk',summary:'On 2025-02-13, the World Bank approved project financing.'},'source')).toBe('2025-02-13');
+  expect(newsDate({...uk,summary:'Date unavailable'},'source')).toBeNull();
+});
