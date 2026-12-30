@@ -12,6 +12,7 @@ import { createIntelligenceRouter } from './intelligence.js';
 import { loadAuth } from './auth-context.js';
 import { createPkrRouter } from './pkr.js';
 import { createPortfolioRouter } from './portfolio.js';
+import { localSources } from './local-sources.js';
 import { archiveRouter, type localReader } from './psx-archive.js';
 import { createMarketRouter } from './market.js';
 import { createSubscriptionRouter } from './subscriptions.js';
@@ -50,7 +51,7 @@ export function createApp(options: AuthRouterOptions & { reader?: ReturnType<typ
   app.use('/api/v1/auth',rateLimit({windowMs:10*60_000,limit:60,standardHeaders:'draft-8',legacyHeaders:false,
     message:{error:{code:'AUTH_RATE_LIMITED',message:'Too many authentication requests. Retry later.'}}}));
   app.use('/api/v1/pkr',loadAuth(pool),createPkrRouter(pool));
-  app.use('/api/v1',loadAuth(pool),createAuthRouter(options),createPortfolioRouter({pool,config}),archiveRouter(options.reader),createMarketRouter({pool,config,provider:options.marketProvider}),createSubscriptionRouter(pool),
+  app.use('/api/v1',loadAuth(pool),createAuthRouter(options),createPortfolioRouter({pool,config}),archiveRouter(options.reader),localSources(config, options.reader),createMarketRouter({pool,config,provider:options.marketProvider}),createSubscriptionRouter(pool),
     createNewsRouter(pool, refreshEvents), createIntelligenceRouter(pool), createSentimentRouter(pool), createEventsRouter(pool));
   app.use((_request,_response,next)=>next(new HttpError(404,'NOT_FOUND','Endpoint not found.')));
   const errorHandler: ErrorRequestHandler=(error,_request,response,_next)=> {

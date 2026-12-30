@@ -41,3 +41,30 @@ export interface HistoricalReport {
   }>;
 }
 export * from './sentiment.js';
+
+export interface FreeMarket {
+  retrievedAt: string;
+  rows: {
+    symbol: string;
+    unit: 'PKR' | 'points';
+    value: string;
+    volume: string | null;
+    asOf: string;
+    lastTrade: string | null;
+    history: {date:string;open:string;high:string;low:string;close:string;volume:string}[];
+  }[];
+  unavailable: string[];
+}
+export interface FreeAnnouncement {
+  symbol: string;
+  title: string;
+  date: string;
+  url: string | null;
+}
+
+export interface PakistanAccess {
+  marketUntil?: string;
+  announcementsUntil?: string;
+  market: boolean;
+  announcements: boolean;
+}

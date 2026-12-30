@@ -33,6 +33,7 @@ export interface NewsArticleGroup {
 }
 
 export interface NewsFeed {
+  readonly sbpReferences?: readonly import('./index.js').FreeAnnouncement[];
   readonly synthetic?: boolean;
   readonly groups: readonly NewsArticleGroup[];
   readonly sources: readonly NewsSource[];

@@ -8,7 +8,7 @@ export interface NewsAdapter {
   requestCollection(sourceId: string): Promise<NewsCollectionRun>;
 }
 
-export type NewsDateBasis = 'published' | 'ingested';
+export type NewsDateBasis = 'published' | 'ingested' | 'source';
 
 export interface NewsFilters {
   readonly category: string;
@@ -26,6 +26,15 @@ const marketDateFormat = new Intl.DateTimeFormat('sv-SE', {
 });
 
 export function newsDate(article: NewsArticle, basis: NewsDateBasis = 'ingested'): string | null {
+  if (basis === 'source') {
+    // Only use dates in our attributed adapter envelopes, never dates from headline text.
+    if (article.sourceId === 'world-bank-pk') {
+      return /^On (\d{4}-\d{2}-\d{2}), the World Bank approved/.exec(article.summary)?.[1] ?? null;
+    }
+    const stamp = article.sourceId === 'gov-uk-pk'
+      ? /GOV[.]UK public timestamp (\S+)\. Contains public sector/.exec(article.summary)?.[1] : null;
+    return stamp && Number.isFinite(Date.parse(stamp)) ? marketDateFormat.format(new Date(stamp)) : null;
+  }
   const timestamp = basis === 'published' ? article.publishedAt : article.ingestedAt;
   if (timestamp === null || !Number.isFinite(Date.parse(timestamp))) return null;
   return marketDateFormat.format(new Date(timestamp));

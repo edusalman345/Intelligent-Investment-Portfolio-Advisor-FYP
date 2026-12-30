@@ -62,7 +62,7 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
     assetId: params.get('assetId') ?? '',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
-    dateBasis: params.get('dateBasis') === 'published' ? 'published' : 'ingested',
+    dateBasis: params.get('dateBasis') === 'published' ? 'published' : params.get('dateBasis') === 'source' ? 'source' : 'ingested',
   };
   const invalidRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const groups = invalidRange ? [] : filterNews(feed.groups, filters);
@@ -72,6 +72,12 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
     setParams(next, { replace: true });
   }
   return <>
+    {feed.sbpReferences?.length && <Panel title="State Bank of Pakistan" subtitle="Manually verified references. These links are separate from automatic collection.">
+      <ul>{feed.sbpReferences.map(item=><li key={item.date}>{item.date} | {item.url &&
+        <a className="text-link" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>}
+        {item.url?.startsWith('https://www.bis.org/') ? ' (BIS speech archive)' : ' (SBP statement, PDF)'}</li>)}</ul>
+    </Panel>}
+    {filters.dateBasis === 'source' && <Notice tone="info">The World Bank reports approval dates. GOV.UK timestamps may reflect updates. Neither establishes first publication.</Notice>}
     <Panel title="Filter stories" subtitle="Dates use Pakistan Standard Time">
       <div className="news-filters">
         <FilterBar label="News filters">
@@ -85,8 +91,9 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
             <option value="">All PSX assets</option>{feed.assets.map(asset => <option key={asset.id} value={asset.id}>{asset.symbol}</option>)}
           </select></Field>
           <Field label="Date field"><select value={filters.dateBasis}
-            onChange={event => setFilter('dateBasis', event.target.value === 'published' ? 'published' : '')}>
+            onChange={event => setFilter('dateBasis', event.target.value === 'ingested' ? '' : event.target.value)}>
             <option value="ingested">Collected</option><option value="published">Published</option>
+            {feed.synthetic === false && <option value="source">Approval or public update</option>}
           </select></Field>
           <Field label="From date"><input type="date" value={filters.from} onChange={event => setFilter('from', event.target.value)}/></Field>
           <Field label="To date"><input type="date" value={filters.to} onChange={event => setFilter('to', event.target.value)}/></Field>

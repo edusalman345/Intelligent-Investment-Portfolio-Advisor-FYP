@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Asset, IngestionRun, PriceBar, Quote } from '@ifms/contracts';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth';
+import { PakistanSources } from './PakistanSources';
 import { PsxHistory } from './PsxHistory';
 import { PriceChart } from '../charts';
 import { dateTime, marketDate, money, quantity } from '../format';
@@ -57,6 +58,7 @@ export function MarketsPage() {
     {error && <Notice>{error}<button className="inline-button" onClick={refresh}>Retry</button></Notice>}
     {initializing && <Notice tone="info">Loading real market data for {initializing}. Available cached observations remain visible.</Notice>}
     {initializationError && <Notice>{initializationError}{retryAsset && <button className="inline-button" disabled={initializing !== null} onClick={() => { void initialize(retryAsset); }}>Retry market data</button>}</Notice>}
+    <PakistanSources/>
     <PsxHistory/>
     <div className="market-layout">
       <Panel title="Asset catalog" subtitle="Search by symbol or name" className="asset-catalog">
