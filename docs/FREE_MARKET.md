@@ -32,7 +32,11 @@ The authenticated local market read uses five quote requests, one unadjusted
 price batch and one indices request. Call the market route with an inclusive
 since date within 30 Pakistan calendar days to read a rolling delta.
 The default is seven calendar days. One in-memory batch serves all such
-filters for 60 seconds. There is no scheduled persistent backfill. Validate
+filters for at most 60 seconds. The development reader polls every 25 seconds
+while display permission remains valid. Incremental requests overlap the last
+common equity session, refresh the full window after 30 seconds and respect
+Retry-After. Duplicate dates are replaced. Failed quotes remain explicitly
+stale until their original expiry. There is no persistent backfill. Validate
 freshness from the source times, never the local request time. A missing
 history means unavailable data or no eligible sessions. No fixture fallback.
 Run node --import tsx --test services/api/test/psx-free.test.ts for isolated

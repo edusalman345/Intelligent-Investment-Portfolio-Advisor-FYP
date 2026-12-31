@@ -188,15 +188,41 @@ async function ledgerEntries(db: DB, id: string) {
 async function valuePortfolio(db: DB, id: string): Promise<Valuation> {
   const { cash, positions } = replayLedger(await ledgerEntries(db,id));
   const catalog = await db.query<{ id:string; symbol:string }>('SELECT id,symbol FROM pkr.assets ORDER BY symbol');
-  const lines = catalog.rows.flatMap(({id:assetId,symbol}) => {
-    const position = positions.get(assetId);
-    if (!position || position.quantity.isZero()) return [];
-    return [{assetId,symbol,quantity:position.quantity.toFixed(8),price:null,marketValue:null,
-      source:null,asOf:null,isStale:false,isDemo:false}];
-  });
-  return {asOf:new Date().toISOString(),baseCurrency:'PKR',totalMarketValue:'0.00000000',
-    cashValue:cash.toFixed(8),totalValue:cash.toFixed(8),unpricedPositionCount:lines.length,
-    stalePositionCount:0,isDemo:false,positions:lines};
+  return calculatePkr({cash,positions},catalog.rows);
+}
+
+// The display-only feed is deliberately never an input to this calculator.
+// Callers must supply valuation-eligible quotes keyed by independent ledger asset ID.
+type EligibleQuote = {price:string; symbol:string; currency:'PKR'; source:string; asOf:string; stale:boolean};
+export function calculatePkr({cash,positions}: ReturnType<typeof replayLedger>,
+  catalog: readonly {id:string;symbol:string}[], quotes: ReadonlyMap<string,EligibleQuote> = new Map(),
+  now = new Date()): Valuation {
+  const names = new Map(catalog.map(row=>[row.id,row.symbol]));
+  let total = new Decimal(0), pnl = new Decimal(0), unpriced = 0, stale = 0;
+  const lines:Valuation['positions'] = [];
+  for (const [assetId,position] of positions) {
+    if (position.quantity.isZero()) continue;
+    const symbol = names.get(assetId);
+    const q = quotes.get(assetId);
+    const valid = q && q.currency==='PKR' && q.symbol===symbol && q.source.trim() &&
+      /^\d{1,16}(?:\.\d{1,8})?$/.test(q.price) && new Decimal(q.price).gt(0) &&
+      Number.isFinite(Date.parse(q.asOf)) && Date.parse(q.asOf)<=now.getTime() ? q : null;
+    const priced = valid && !valid.stale ? valid : null;
+    const market = priced ? position.quantity.times(priced.price) : null;
+    const gain = market?.minus(position.costTotal) ?? null;
+    if (market && gain) {
+      total = total.plus(market);
+      pnl = pnl.plus(gain);
+    } else unpriced++;
+    if (valid?.stale) stale++;
+    lines.push({assetId,symbol:symbol ?? 'Unavailable',quantity:position.quantity.toFixed(8),
+      price:priced?.price ?? null,marketValue:market?.toFixed(8) ?? null,unrealizedPnl:gain?.toFixed(8) ?? null,
+      source:valid?.source ?? null,asOf:valid?.asOf ?? null,isStale:!!valid?.stale,isDemo:false});
+  }
+  return {asOf:now.toISOString(),baseCurrency:'PKR',totalMarketValue:total.toFixed(8),
+    cashValue:cash.toFixed(8),totalValue:cash.plus(total).toFixed(8),
+    unrealizedPnl:unpriced ? null : pnl.toFixed(8),unpricedPositionCount:unpriced,
+    stalePositionCount:stale,isDemo:false,positions:lines};
 }
 
 async function saveValuation(db: DB, id: string) {

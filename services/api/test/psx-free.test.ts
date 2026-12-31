@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFreeMarket } from '../src/psx-free.js';
+import { readFreeMarket, reconcile, fresh, incrementalStart } from '../src/psx-free.js';
 
 test('free EOD lookup batches requests, validates dates, identities and bars, and preserves unavailable fields',async t=>{
   let now = Date.parse('2025-01-02T20:15:00Z');
@@ -33,6 +33,19 @@ test('free EOD lookup batches requests, validates dates, identities and bars, an
   assert.equal(data.rows[0]?.history[0]?.volume,'0');
   assert.equal(data.rows[3]?.unit,'points');
   assert.equal(today.rows[0]?.history.length,0);
+  const stock=data.rows[0]!;
+  assert.equal(stock.freshness,'delayed');
+  assert.equal(fresh(stock,now+86400000),false);
+  const complete = {...data,rows:['OGDC','PSO','HBL','SYS','LUCK'].map(symbol=>({...stock,symbol}))};
+  assert.equal(incrementalStart(complete,'2024-12-05',now+25000),date);
+  assert.equal(incrementalStart(complete,'2024-12-05',now+50000),'2024-12-05');
+  assert.equal(incrementalStart(data,'2024-12-05',now+25000),'2024-12-05');
+  const repeat=reconcile(data,data,now+1000);
+  assert.deepEqual(repeat.rows.map(row=>row.history),data.rows.map(row=>row.history));
+  const failed=reconcile(data,{...data,rows:[],unavailable:['PSO']},now+1000);
+  assert.equal(failed.rows[0]?.freshness,'stale');
+  assert.equal(failed.rows[0]?.history[0]?.volume,'0');
+  assert.equal(reconcile(data,{...data,rows:[],unavailable:['PSO']},now+60000).rows.length,0);
   now += 61_000;
   await assert.rejects(readFreeMarket(),/cooling down/);
   assert.equal(mock.mock.callCount(),7);

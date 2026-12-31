@@ -8,8 +8,8 @@ export interface Portfolio { id: string; name: string; description: string | nul
 export interface Holding { assetId: string; symbol: string; name: string; quantity: string; averageCost: string; costCurrency: string }
 export type TransactionType = 'BUY' | 'SELL' | 'DIVIDEND' | 'FEE' | 'DEPOSIT' | 'WITHDRAWAL' | 'REVERSAL';
 export interface Transaction { id: string; assetId: string | null; symbol: string | null; type: TransactionType; quantity: string | null; price: string | null; amount: string | null; currency: string; fees: string; occurredAt: string; notes: string | null; reversed: boolean; reversesTransactionId: string | null }
-export interface ValuationPosition { assetId: string; symbol: string; quantity: string; price: string | null; marketValue: string | null; source: string | null; asOf: string | null; isStale: boolean; isDemo: boolean }
-export interface Valuation { asOf: string; baseCurrency: string; totalMarketValue: string; cashValue: string; totalValue: string; unpricedPositionCount: number; stalePositionCount: number; isDemo: boolean; positions: ValuationPosition[] }
+export interface ValuationPosition { unrealizedPnl?: string | null; assetId: string; symbol: string; quantity: string; price: string | null; marketValue: string | null; source: string | null; asOf: string | null; isStale: boolean; isDemo: boolean }
+export interface Valuation { unrealizedPnl?: string | null; asOf: string; baseCurrency: string; totalMarketValue: string; cashValue: string; totalValue: string; unpricedPositionCount: number; stalePositionCount: number; isDemo: boolean; positions: ValuationPosition[] }
 export interface Watchlist { id: string; name: string; createdAt: string; items: { assetId: string; symbol: string; name: string; createdAt: string }[] }
 export interface IngestionRun { id: string; status: string; source: string; recordsReceived: number; recordsWritten: number; issueCount: number; startedAt: string; finishedAt: string | null }
 export interface SubscriptionPlan { id: string; code: string; name: string; description: string; priceMonthly: string | null; currency: 'USD'; status: 'active' | 'coming_soon'; displayOrder: number }
@@ -42,16 +42,21 @@ export interface HistoricalReport {
 }
 export * from './sentiment.js';
 
+export * from './pkr-watch.js';
+
 export interface FreeMarket {
   retrievedAt: string;
   rows: {
     symbol: string;
     unit: 'PKR' | 'points';
+    collectedAt: string;
+    freshness: 'delayed' | 'stale';
+    historyCollectedAt: string | null;
     value: string;
     volume: string | null;
     asOf: string;
     lastTrade: string | null;
-    history: {date:string;open:string;high:string;low:string;close:string;volume:string}[];
+    history: {date:string;open:string;high:string;low:string;close:string;volume:string|null}[];
   }[];
   unavailable: string[];
 }

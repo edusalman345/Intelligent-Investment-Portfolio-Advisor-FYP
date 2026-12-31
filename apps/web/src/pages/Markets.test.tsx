@@ -8,7 +8,7 @@ import { api } from '../api';
 const auth = vi.hoisted(() => ({ session: { user: { role: 'ADMIN' as 'ADMIN' | 'INVESTOR' } } }));
 vi.mock('../auth', () => ({ useAuth: () => auth }));
 vi.mock('../api', () => ({ api: { get: vi.fn(), post: vi.fn() }, errorMessage: (error: Error) => error.message }));
-vi.mock('../charts',()=>({PriceChart:({bars}:{bars:{close:string}[]})=><div>Chart close: {bars[0]?.close}</div>}));
+vi.mock('../charts',()=>({ArchiveChart:()=>null,PriceChart:({bars}:{bars:{close:string}[]})=><div>Chart close: {bars[0]?.close}</div>}));
 const assets: Asset[] = [
   { id: '10000000-0000-4000-8000-000000000001', symbol: 'AAPL', name: 'Apple Inc.', assetType: 'STOCK', exchange: 'NASDAQ', currency: 'USD', sector: 'Technology' },
   { id: '10000000-0000-4000-8000-000000000002', symbol: 'MSFT', name: 'Microsoft Corporation', assetType: 'STOCK', exchange: 'NASDAQ', currency: 'USD', sector: 'Technology' },
@@ -149,4 +149,25 @@ it('offers direct-route loading and reports HTTP-successful quality failure with
   vi.mocked(api.post).mockResolvedValue({ cacheUsed: true, run: null });
   fireEvent.click(screen.getByRole('button', { name: 'Retry market data' }));
   await waitFor(() => expect(screen.queryByText(/Market data did not pass quality validation/)).not.toBeInTheDocument());
+});
+
+it('filters approved history by inclusive range and clears empty intervals', async () => {
+  vi.mocked(api.get).mockImplementation(async <T,>(path:string):Promise<T>=>{
+    if (path.startsWith('market/psx-history')) return {
+      instruments:[{id:'stock',symbol:'TEST',series:'STOCKWISE',synthetic:true}],
+      observations:path.includes('from=') ? [] : [{date:'2024-02-29',close:'12.340',volume:'0'}],
+    } as T;
+    return (path==='assets' ? assets : path==='market/status' ? {isDemo:true} : null) as T;
+  });
+  render(<MemoryRouter><MarketsPage/></MemoryRouter>);
+  expect(await screen.findByText('12.340')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Historical from'),{target:{value:'2024-03-03'}});
+  fireEvent.change(screen.getByLabelText('Historical to'),{target:{value:'2024-03-01'}});
+  expect(screen.getByText('Apply range')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Historical to'),{target:{value:'2024-03-03'}});
+  fireEvent.click(screen.getByText('Apply range'));
+  expect(await screen.findByText('No approved observations available.')).toBeVisible();
+  expect(api.get).toHaveBeenCalledWith('market/psx-history?from=2024-03-03&to=2024-03-03');
+  fireEvent.click(screen.getByText('All dates'));
+  expect(await screen.findByText('12.340')).toBeVisible();
 });

@@ -60,7 +60,9 @@ test('catalog constraints reject negative prices, invented prices for coming-soo
 test('normal migrations install both plans on a fresh disposable database and replay without duplicates', async () => {
   // This test creates and removes only its own generated database on the existing test server.
   await assertDisposableConnection(pool, disposableDatabaseName(config.databaseUrl));
-  const name = `ifms_subscription_${randomUUID().replaceAll('-', '')}_test`;
+  // Least-privilege local runners may supply a separate, empty disposable DB.
+  const supplied = process.env.IFMS_PRECREATED_TEST_DATABASE;
+  const name = supplied ?? `ifms_subscription_${randomUUID().replaceAll('-', '')}_test`;
   assert.match(name, /^ifms_subscription_[a-f0-9]{32}_test$/);
   const target = new URL(config.databaseUrl); target.pathname = `/${name}`;
   assertDifferentDatabases(target.toString(), config.databaseUrl);
@@ -69,9 +71,11 @@ test('normal migrations install both plans on a fresh disposable database and re
   let created = false;
   try {
     // name contains only the generated, validated identifier above; no owner input is interpolated.
-    await pool.query(`CREATE DATABASE "${name}"`); created = true;
+    if (!supplied) { await pool.query(`CREATE DATABASE "${name}"`); created = true; }
     fresh = createPool(target.toString());
     await assertDisposableConnection(fresh, name);
+    const tables = await fresh.query("SELECT 1 FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') LIMIT 1");
+    assert.equal(tables.rowCount,0,'Fresh migration test requires an empty disposable database');
     await migrate(fresh);
     const first = await fresh.query('SELECT id,code,price_monthly::text,status FROM subscription_plans ORDER BY display_order,code');
     assert.deepEqual(first.rows.map(row => ({ code: row.code, price: row.price_monthly, status: row.status })), [
@@ -81,7 +85,7 @@ test('normal migrations install both plans on a fresh disposable database and re
     assert.deepEqual((await fresh.query('SELECT id,code,price_monthly::text,status FROM subscription_plans ORDER BY display_order,code')).rows, first.rows);
     assert.deepEqual((await fresh.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(row => row.name),
       ['001_p1_foundation.sql', '002_subscription_plans.sql', '004_psx_history.sql', '005_psx_lifecycle.sql',
-        '006_news.sql', '007_intelligence.sql', '008_events.sql', '009_news_world_bank.sql', '010_psx_archive.sql', '011_psx_academic.sql', '012_psx_report_scope.sql', '013_psx_coverage.sql', '014_pkr_ledger.sql', '015_news_uk.sql']);
+        '006_news.sql', '007_intelligence.sql', '008_events.sql', '009_news_world_bank.sql', '010_psx_archive.sql', '011_psx_academic.sql', '012_psx_report_scope.sql', '013_psx_coverage.sql', '014_pkr_ledger.sql', '015_news_uk.sql', '016_pkr_watch.sql']);
     const privateTables = await fresh.query("SELECT tablename FROM pg_tables WHERE schemaname='psx_private' ORDER BY tablename");
     assert.deepEqual(privateTables.rows.map(row => row.tablename), [
       'coverage', 'dataset_files', 'dataset_releases', 'discovery_approvals', 'historical_observations', 'instrument_resolutions', 'market_reports', 'semantic_reviews',
