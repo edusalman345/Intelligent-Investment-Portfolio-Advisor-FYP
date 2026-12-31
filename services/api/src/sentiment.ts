@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { HeadlineSentiment } from '@ifms/contracts';
+import type { NewsFeed, HeadlineSentiment } from '@ifms/contracts';
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
@@ -47,8 +47,8 @@ async function installed(pool:Pool) {
   return (await pool.query("SELECT to_regclass('public.headline_scores') IS NOT NULL AS ready")).rows[0].ready;
 }
 
-async function snapshot(pool:Pool,transientModel?:string) {
-  const feed=await readNewsFeed(pool,true);
+async function snapshot(pool:Pool,transientModel?:string,input?:NewsFeed) {
+  const feed=input??await readNewsFeed(pool,true);
   if (feed.synthetic!==false) throw Error('Public sources required');
   const articles=feed.groups.map(({canonical})=>canonical);
   // Retain bounded on-demand inference for a localhost still running migration 017.
@@ -67,6 +67,16 @@ async function snapshot(pool:Pool,transientModel?:string) {
   const sources=new Map(feed.sources.map(s=>[s.id,s.name]));
   return articles.map(article=>({article,source:sources.get(article.sourceId)??article.sourceId,
     saved:records.get(article.id+digest(article.title))}));
+}
+
+export async function eventScores(pool:Pool,feed:NewsFeed) {
+  if (feed.synthetic!==false || !(await installed(pool))) return;
+  const scores=new Map<string,{model:string;classifiedAt:string;score:number|null;label:string|null}>();
+  for (const {article,saved} of await snapshot(pool,undefined,feed)) {
+    if (saved) scores.set(article.id,{model:version,classifiedAt:saved.classified_at.toISOString(),
+      label:saved.label,score:saved.score});
+  }
+  return scores;
 }
 
 export async function scoreHeadlines(pool:Pool, classify=infer) {

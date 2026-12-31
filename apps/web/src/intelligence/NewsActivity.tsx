@@ -52,7 +52,7 @@ export function NewsActivity() {
         issuer and session date does not show which came first or establish a causal link.</Notice>}
     </> : <Notice>News anomalies and trends require {activity.requiredDays} consecutive complete days across all sources
       and earlier publication activity. Missing days are unknown. A successful collection alone cannot verify full coverage.</Notice>}
-    <p className="muted">Only publication timestamps qualify. Approval dates, source updates and collection times
+    <p className="muted">Counts include verified GOV.UK first-publication metadata when available. Only publication timestamps qualify. Approval dates, source updates and collection times
       cannot establish the timing of market responses.</p>
   </Panel>;
 }

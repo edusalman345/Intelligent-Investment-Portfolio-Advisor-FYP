@@ -31,7 +31,13 @@ for Pakistan across press releases, news stories and world news stories.
 It requires both a Pakistan or Pakistani mention and financial vocabulary
 in the title. Search timestamps may represent edits. Retain the first
 observed version per URL with its public timestamp in the summary. Leave
-publication and occurrence unknown. A public announcement event confirms
+publication and occurrence unknown in storage. M4 separately checks the
+[GOV.UK Content API](https://docs.publishing.service.gov.uk/content-schemas/news_article.html)
+in development for a matching title, document type, path and first_published_at
+no later than discovery. Up to 25 sequential requests per scheduled run use
+fixed government paths, bounded responses, no redirects and backoff on 429
+or 503. The process caches only the lookup identity and timestamp. A failure
+leaves the publication time unknown. A public announcement event confirms
 only government reporting. For example, seeking investment does not confirm
 a completed investment. No ticker mappings, price impact or labels follow
 from a mention. The same request bounds as the World Bank adapter apply.

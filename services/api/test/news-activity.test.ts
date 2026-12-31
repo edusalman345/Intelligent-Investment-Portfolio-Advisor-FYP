@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type {NewsFeed} from '@ifms/contracts';
+import {verifiedPublication} from '../src/publication-times.js';
 import {newsActivity,reviewedCoverage} from '../src/news-activity.js';
 
 const dates=Array.from({length:15},(_,i)=>'2026-01-'+String(i+1).padStart(2,'0'));
@@ -47,4 +48,16 @@ test('reviewed coverage is bounded by source, timestamps and cutoff',()=>{
   assert.equal(newsActivity(data,reviewed)?.evidence?.direction,'Stable');
   data.groups[0]!.canonical.publishedAt=null;
   assert.equal(newsActivity(data,reviewed)?.evidence,null);
+});
+
+test('government metadata requires exact identity and verified first publication',()=>{
+  const base_path='/government/news/example';
+  const a={...feed([1]).groups[0]!.canonical,sourceId:'gov-uk-pk',publishedAt:null,url:'https://www.gov.uk'+base_path};
+  const item={title:a.title,base_path,document_type:'press_release',first_published_at:'2025-12-01T02:00:00Z'};
+  assert.equal(verifiedPublication(a,item),item.first_published_at);
+  for(const change of [{title:'Other'},{base_path:'/other'},{first_published_at:'2028-01-01T00:00:00Z'},
+    {first_published_at:undefined,public_timestamp:item.first_published_at}]) {
+    assert.equal(verifiedPublication(a,{...item,...change}),null);
+  }
+  assert.equal(verifiedPublication({...a,url:'https://other.invalid'+base_path},item),null);
 });

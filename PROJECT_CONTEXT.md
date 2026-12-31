@@ -1,24 +1,29 @@
 # IIPA project context
 
-## M4 local intelligence, 2026-12-31
+## M4 and M6 localhost integration, 2026-12-31
 
-Resume in .tmp/integrated on feature/authorized-ml-intelligence stacked on
-draft #16 at 8d7b9be (base CI passed). Compare 8d7b9be..HEAD. See
-[operation and rollback](docs/M4_LOCAL.md). Shared contracts, intelligence
-screens, API collection, restricted model review, migration 018, tests and
-blind sentiment scoring changed. No PSX import or prior experiment repeated.
+Resume in .tmp/integrated on feature/financial-event-intelligence, based on
+draft #17 at a8acfb0. Compare a8acfb0..HEAD. Both base checks passed.
+See [M4 operations](docs/M4_LOCAL.md) and [M6 evidence](docs/M6_LOCAL.md).
+The owner authorized 018 and restricted training. Checked database identity,
+migration checksums, disposable replay and private dump readability before
+applying 018 twice to the local application. Granted web SELECT and INSERT
+on the three new tables only. No changes to PSX storage or prior models.
 
-Local working revision passed npm run typecheck, lint, test (82 web and
-65 API), build and test:db (67 including fresh and replay), packaging (10)
-and targeted Chromium (9 before final coverage input and error handling).
-One initial report HTTP 500, then repeated authorized browser passes across
-five instruments including after restart. Public runtime classified 91
-canonical headlines, eight issuer-linked. One dated story, insufficient
-activity history. Disposable database verified persistence and fixture
-training, activation, rollback and access controls. Existing application
-remains on 017, transient inference. Pending owner authorization for 018
-and separate restricted volume fitting. Await independent labels in
-.tmp/annotation-packet. Verify hosted checks and review before acceptance.
+Changed API evidence extraction, event graph, timestamp lookup, shared
+contract, event and news screens, tests and private annotation preparation.
+Chrome verified 91 saved classifications, administrator volume training,
+activation, rollback, reactivation and restart. The existing five reports
+remain separate. Verified all five issuers on event pages, related policy
+navigation and 90 events with four visible links. No issuer occurrence
+session verified. 21 dated articles, no complete news window.
+
+Working revision passed npm run typecheck, lint, build, test (82 frontend
+and 71 API), test:db (67 on disposable PostgreSQL) and analytics pytest
+-W error (15). A test that assumed no previous abstentions was corrected
+to check against saved predictions. Check hosted runs on the draft head.
+Next obtain independent labels for the private .tmp/annotation-packet,
+verified history and specialist review. No merge or deployment.
 
 ## Previous M5 financial news, 2026-12-31
 

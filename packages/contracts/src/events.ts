@@ -1,6 +1,8 @@
 import type { NewsAsset } from './news.js';
 
-export type EventType = 'Sector development' | 'Company development' | 'Market activity' | 'Monetary policy' | 'Development finance' | 'Public announcement';
+export type EventType = 'Sector development' | 'Company development' | 'Market activity' | 'Monetary policy' | 'Development finance' | 'Public announcement'
+  | 'Earnings and financial results' | 'Dividends' | 'Corporate developments'
+  | 'Regulatory developments' | 'Economic developments';
 export type EventStatus = 'identified' | 'conflicting' | 'insufficient' | 'failed';
 export type SignificanceLevel = 'Low' | 'Moderate' | 'High';
 
@@ -32,7 +34,7 @@ export interface EventEntity {
 }
 
 export interface SignificanceFactor {
-  readonly name: 'Source quality' | 'Corroboration' | 'Event category' | 'Magnitude' | 'Available evidence';
+  readonly name: 'Source quality' | 'Corroboration' | 'Event category' | 'Magnitude' | 'Available evidence' | 'Scope' | 'Sentiment' | 'Market activity';
   readonly assessment: string | null;
   readonly evidence: readonly EventEvidenceRef[];
 }
@@ -51,6 +53,8 @@ export interface DetectedEvent {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
+  /** Date of a referenced document or decision, distinct from publication and occurrence. */
+  readonly referenceDate?: string;
   readonly occurredAt: string | null;
   readonly detectedAt: string;
   readonly confidence: number | null;

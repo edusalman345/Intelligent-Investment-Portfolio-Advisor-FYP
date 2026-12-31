@@ -5,13 +5,15 @@ import type { DetectedEvent, EventDataset, EventEntity, EventRelation } from '@i
 import { requireAuth } from './auth-context.js';
 import { HttpError, parse } from './errors.js';
 import { detectEvents, detectorVersion, relateEvents } from './events-detect.js';
+import { eventScores } from './sentiment.js';
 import { readNewsFeed } from './news.js';
 
 // Only the server-side collection job writes results. Investor reads are side-effect free.
 export async function refreshEvents(pool: Pool): Promise<void> {
-  const feed = await readNewsFeed(pool);
+  const feed = await readNewsFeed(pool,true);
+  const scores=await eventScores(pool,feed);
   const cutoff = new Date().toISOString();
-  const records = detectEvents(feed, cutoff);
+  const records = detectEvents(feed, cutoff, scores);
   const relations = relateEvents(records.map(item => item.event), feed.groups.map(group => group.canonical));
   const client = await pool.connect();
   try {
@@ -22,7 +24,8 @@ export async function refreshEvents(pool: Pool): Promise<void> {
         'INSERT INTO detected_events(id, article_id, version, detected_at, record, entities) ' +
         'VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET ' +
         'version=excluded.version, detected_at=excluded.detected_at, record=excluded.record, entities=excluded.entities ' +
-        'WHERE detected_events.version <> excluded.version OR detected_events.record->\'evidence\' <> excluded.record->\'evidence\'',
+        "WHERE detected_events.record->'significance'->'factors' IS DISTINCT FROM excluded.record->'significance'->'factors' OR " +
+        'detected_events.version <> excluded.version OR detected_events.record->\'evidence\' <> excluded.record->\'evidence\'',
         [event.id, articleId, detectorVersion, cutoff, event, JSON.stringify(entities)],
       );
     }
@@ -43,7 +46,7 @@ export async function refreshEvents(pool: Pool): Promise<void> {
 }
 
 async function readEvents(pool: Pool): Promise<EventDataset> {
-  const feed = await readNewsFeed(pool);
+  const feed = await readNewsFeed(pool,true);
   const sources = new Map(feed.sources.map(source => [source.id, source.name]));
   const articles = feed.groups.flatMap(({ canonical, duplicates }) =>
     [canonical, ...duplicates].map(item => ({
@@ -57,20 +60,28 @@ async function readEvents(pool: Pool): Promise<EventDataset> {
   );
   const events = result.rows.map(row => row.record);
   const visible = new Set(events.map(event => event.id));
+  // Never surface stale edges stored by earlier versions of the detector.
+  const allowed=new Map(relateEvents(events,feed.groups.map(g=>g.canonical))
+    .map(link=>[link.fromEventId+':'+link.toEventId,link]));
   return {
     synthetic: feed.synthetic, events, articles, assets: feed.assets, signals: [], observations: [],
     entities: [...new Map(result.rows.flatMap(row => row.entities.map(entity => [entity.id, entity] as const))).values()],
-    relations: result.rows.flatMap(row => row.links.filter(link => visible.has(link.toEventId))),
+    relations: result.rows.flatMap(row => row.links.flatMap(link => {
+      const current=allowed.get(link.fromEventId+':'+link.toEventId);
+      return current && visible.has(link.toEventId) ? [current] : [];
+    })),
   };
 }
 
 export function createEventsRouter(pool: Pool) {
   const router = Router();
   router.get('/events', requireAuth, async (_request, response) => {
+    response.set('Cache-Control','private, no-store');
     response.json({ data: await readEvents(pool) });
   });
   router.get('/events/:id', requireAuth, async (request, response) => {
     const id = parse(z.string().regex(/^[a-z0-9-]{1,130}$/), request.params.id);
+    response.set('Cache-Control','private, no-store');
     const data = await readEvents(pool);
     const event = data.events.find(item => item.id === id);
     if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event unavailable.');
