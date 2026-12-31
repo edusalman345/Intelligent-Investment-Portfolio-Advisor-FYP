@@ -29,6 +29,6 @@ export function ukReports(payload: unknown, now: Date) {
     });
 }
 
-export function readUkNews(signal: AbortSignal) {
-  return readPublicNews('gov-uk-pk', signal, ukReports);
+export function readUkNews(signal: AbortSignal, known?:ReadonlySet<string>) {
+  return readPublicNews('gov-uk-pk', signal, ukReports, known);
 }

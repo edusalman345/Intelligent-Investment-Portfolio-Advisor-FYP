@@ -27,6 +27,7 @@ const marketDateFormat = new Intl.DateTimeFormat('sv-SE', {
 
 export function newsDate(article: NewsArticle, basis: NewsDateBasis = 'ingested'): string | null {
   if (basis === 'source') {
+    if (article.sourceDate) return article.sourceDate;
     // Only use dates in our attributed adapter envelopes, never dates from headline text.
     if (article.sourceId === 'world-bank-pk') {
       return /^On (\d{4}-\d{2}-\d{2}), the World Bank approved/.exec(article.summary)?.[1] ?? null;

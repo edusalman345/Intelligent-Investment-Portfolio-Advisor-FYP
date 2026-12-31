@@ -1,3 +1,4 @@
+import { financialCategory, issuerLinks, sameStory } from './news-analysis.js';
 import { readSbpSpeeches } from './news-free-sbp.js';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
@@ -18,12 +19,23 @@ export function newsProvenance() {
   throw new HttpError(503, 'SOURCE_UNAVAILABLE', 'This source is unavailable.');
 }
 
-function allowedOrigins(provenance = newsProvenance()) {
+function allowedOrigins(provenance = newsProvenance(), enriched=true) {
+  if (enriched && provenance==='pakistan-public') return ['world-bank-pk-v1','gov-uk-pk-v1','bis-sbp-v1','pk-references-v1'];
   return provenance === 'pakistan-public' ? ['world-bank-pk-v1', 'gov-uk-pk-v1'] : [provenance];
 }
 
 const runColumns = `id, source_id AS "sourceId", started_at AS "startedAt", finished_at AS "finishedAt",
   status, received, accepted, duplicates, message`;
+
+async function annotate(client:PoolClient, source:SourceId, item:Report) {
+  const links=issuerLinks(item.title);
+  const stamp=/public timestamp ([^ ]+)\./.exec(item.summary)?.[1];
+  const date=item.sourceDate ?? (source==='world-bank-pk' ? /^On (\d{4}-\d{2}-\d{2})/.exec(item.summary)?.[1]
+    : stamp ? new Date(Date.parse(stamp)+18000000).toISOString().slice(0,10) : null);
+  await client.query(`INSERT INTO news_annotations(article_id,source_date,category,asset_ids,sectors,method)
+    VALUES ($1,$2,$3,$4,$5,'Financial title rules v1') ON CONFLICT (article_id) DO NOTHING`,
+    [item.id,date,financialCategory(item.title),links.map(x=>x[0]),[...new Set(links.map(x=>x[2]))]]);
+}
 
 async function saveReport(client: PoolClient, source: SourceId, item: Report) {
   const existing = await client.query('SELECT 1 FROM news_articles WHERE source_id=$1 AND external_id=$2',
@@ -38,7 +50,7 @@ async function saveReport(client: PoolClient, source: SourceId, item: Report) {
     ORDER BY (canonical_url=$1) DESC, ingested_at, id LIMIT 100`, [item.url,item.discoveredAt,item.assetIds]);
   const canonical = matches.rows.find(row => row.url === item.url || nearDuplicate(item,row));
   // The institution name in the template is not evidence of a banking topic.
-  const real = source === 'world-bank-pk' || source === 'gov-uk-pk';
+  const real = !source.startsWith('sample-');
   const { category, confidence } = categorize(real ? { title: item.title, summary: '' } : item, source);
   await client.query(`INSERT INTO news_articles
     (id,source_id,external_id,canonical_id,canonical_url,title,summary,category,category_method,
@@ -46,7 +58,7 @@ async function saveReport(client: PoolClient, source: SourceId, item: Report) {
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$13,$9,$10,$11,$12)`,
   [item.id, source, item.externalId, canonical?.id ?? null, item.url, item.title, item.summary,
     category, confidence, item.assetIds, item.publishedAt, item.discoveredAt,
-    source === 'gov-uk-pk' ? 'News title keyword share v2' : real ? 'Project title keyword share v1' : 'Keyword share v1']);
+    source === 'bis-sbp' || source === 'pk-references' ? 'Title keyword share v1' : source === 'gov-uk-pk' ? 'News title keyword share v2' : real ? 'Project title keyword share v1' : 'Keyword share v1']);
   return !canonical;
 }
 
@@ -55,7 +67,8 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
   const active = await pool.query('SELECT 1 FROM news_sources WHERE id=$1 AND enabled AND provenance=ANY($2::text[])', [source, allowedOrigins(provenance)]);
   if (!active.rowCount) throw new HttpError(409,'SOURCE_UNAVAILABLE','This source is unavailable.');
   const started = new Date();
-  const batch = await readBatch(source);
+  const prior = await pool.query('SELECT a.external_id FROM news_articles a JOIN news_annotations n ON n.article_id=a.id WHERE a.source_id=$1',[source]);
+  const batch = await readBatch(source,undefined,undefined,new Set<string>(prior.rows.map(r=>r.external_id)));
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -68,6 +81,12 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
     const received = batch.items?.length ?? 0;
     let accepted = 0;
     for (const item of batch.items ?? []) if (await saveReport(client,source,item)) accepted++;
+    if (provenance==='pakistan-public' && batch.items) {
+      const pending=await client.query<Report>(`SELECT a.id,a.title,a.summary FROM news_articles a
+        LEFT JOIN news_annotations n ON n.article_id=a.id WHERE a.source_id=$1 AND n.article_id IS NULL`,[source]);
+      const dates=new Map(batch.items.map(item=>[item.id,item.sourceDate]));
+      for (const item of pending.rows) await annotate(client,source,{...item,sourceDate:dates.get(item.id)});
+    }
     await client.query(`UPDATE news_sources SET health=$2,
       last_success_at=CASE WHEN $2='ready' THEN clock_timestamp() ELSE last_success_at END WHERE id=$1`,
     [source, batch.error ? 'unavailable' : 'ready']);
@@ -84,9 +103,9 @@ async function collectSource(pool: Pool, source: SourceId): Promise<NewsCollecti
   } finally { client.release(); }
 }
 
-async function sources(pool: Pool) {
+async function sources(pool: Pool,enriched=true) {
   const result = await pool.query<NewsSource>(`SELECT id,name,description,health FROM news_sources
-    WHERE enabled AND provenance=ANY($1::text[]) ORDER BY name`, [allowedOrigins()]);
+    WHERE enabled AND provenance=ANY($1::text[]) ORDER BY name`, [allowedOrigins(newsProvenance(),enriched)]);
   return result.rows;
 }
 
@@ -96,29 +115,45 @@ export async function collectNews(pool: Pool): Promise<void> {
   for (const source of sourceId.options) if (enabled.has(source)) await collectSource(pool,source);
 }
 
-type Row = Omit<NewsArticle,'publishedAt'|'discoveredAt'|'ingestedAt'> & {
+type Row = Omit<NewsArticle,'publishedAt'|'discoveredAt'|'ingestedAt'|'processedAt'> & {
+  processedAt?: Date | null;
   canonicalId: string | null; publishedAt: Date | null; discoveredAt: Date; ingestedAt: Date;
 };
 
-export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
+// Analytics callers keep their original inputs. The authenticated M5 routes opt into annotations.
+export async function readNewsFeed(pool: Pool, includeMetadata=false): Promise<NewsFeed> {
+  const enriched=includeMetadata && newsProvenance()==='pakistan-public';
   const provenance = newsProvenance();
-  const reports = await pool.query<Row>(`SELECT a.id,a.source_id AS "sourceId",a.canonical_id AS "canonicalId",
+  const reports = await pool.query<Row & {topic?:string;issuers?:string[];method?:string}>(`SELECT a.id,a.source_id AS "sourceId",a.canonical_id AS "canonicalId",
     a.canonical_url AS url,a.title,a.summary,a.category,a.category_method AS "categoryMethod",a.category_confidence AS "categoryConfidence",
     a.asset_ids AS "assetIds",a.published_at AS "publishedAt",a.discovered_at AS "discoveredAt",
-    a.ingested_at AS "ingestedAt" FROM news_articles a JOIN news_sources s ON a.source_id=s.id
-    WHERE s.enabled AND s.provenance=ANY($1::text[]) ORDER BY a.discovered_at DESC, a.id`, [allowedOrigins(provenance)]);
+    a.ingested_at AS "ingestedAt"
+    ${enriched ? `, n.category AS "topic",n.sectors,n.asset_ids AS "issuers",n.method,
+      to_char(n.source_date,'YYYY-MM-DD') AS "sourceDate",n.processed_at AS "processedAt"` : ''}
+    FROM news_articles a JOIN news_sources s ON a.source_id=s.id
+    ${enriched ? 'LEFT JOIN news_annotations n ON n.article_id=a.id' : ''}
+    WHERE s.enabled AND s.provenance=ANY($1::text[]) ORDER BY a.discovered_at DESC, a.id`, [allowedOrigins(provenance,enriched)]);
 
   const duplicates = new Map<string, NewsArticle[]>();
   const canonical: NewsArticle[] = [];
   const categories = new Set<string>();
-  for (const { canonicalId, publishedAt, discoveredAt, ingestedAt, ...fields } of reports.rows) {
-    const article: NewsArticle = { ...fields, publishedAt: publishedAt?.toISOString() ?? null,
+  for (const { canonicalId, publishedAt, discoveredAt, ingestedAt, topic, issuers, method, processedAt, ...fields } of reports.rows) {
+    const article: NewsArticle = { ...fields,
+      ...(enriched ? {processedAt:processedAt?.toISOString() ?? null,processingStatus:topic ? 'Processed' : 'Pending'} : {}),
+      ...(topic ? {category:topic,assetIds:issuers ?? [],categoryMethod:method,categoryConfidence:undefined} : {}),
+      publishedAt: publishedAt?.toISOString() ?? null,
       discoveredAt: discoveredAt.toISOString(), ingestedAt: ingestedAt.toISOString() };
     categories.add(article.category);
     if (canonicalId) duplicates.set(canonicalId, [...duplicates.get(canonicalId) ?? [],article]);
     else canonical.push(article);
   }
-  const groups = canonical.map(article => ({ canonical: article, duplicates: duplicates.get(article.id) ?? [] }));
+  const groups:{canonical:NewsArticle;duplicates:NewsArticle[]}[]=[];
+  for (const article of enriched ? canonical.reverse() : canonical) {
+    const match=enriched && groups.find(g=>g.canonical.sourceId!==article.sourceId && sameStory(g.canonical,article));
+    if (match) match.duplicates.push(article);
+    else groups.push({canonical:article,duplicates:duplicates.get(article.id)??[]});
+  }
+  if (enriched) groups.reverse();
   // Editorial references are separate from automatically ingested articles and events.
   const references = provenance === 'pakistan-public' ? {sbpReferences:[
     { symbol:'SBP', date:'2026-12-14', title:'Monetary Policy Statement',
@@ -126,14 +161,14 @@ export async function readNewsFeed(pool: Pool): Promise<NewsFeed> {
     { symbol:'SBP', date:'2026-10-26', title:'Monetary Policy Statement',
       url:'https://www.sbp.org.pk/assets/documents/press-release/PR-26-Oct-2026-Eng.pdf' },
     ...await readSbpSpeeches(),
-  ]} : {};
-  return { ...references, groups, sources: await sources(pool), categories: [...categories].sort(), assets: provenance === 'synthetic-v1' ? assets : [], synthetic: provenance === 'synthetic-v1' };
+  ].filter(ref=>!enriched || !canonical.some(a=>a.url===ref.url))} : {};
+  return { ...references, groups, sources: await sources(pool,enriched), categories: [...categories].sort(), assets: enriched || provenance === 'synthetic-v1' ? assets : [], synthetic: provenance === 'synthetic-v1' };
 }
 
 export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Promise<unknown>) {
   const router = Router();
   router.get('/news', requireAuth, async (_req,res) => {
-    res.json({ data: await readNewsFeed(pool) });
+    res.json({ data: await readNewsFeed(pool,true) });
   });
   router.get('/news/operations', requireAdmin, async (_req,res) => {
     const result = await pool.query<NewsCollectionRun>(`SELECT ${runColumns}
@@ -143,7 +178,7 @@ export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Pro
   });
   router.get('/news/:id', requireAuth, async (req,res) => {
     const id = parse(z.string().regex(/^[a-z0-9-]{1,100}$/), req.params.id);
-    const feed = await readNewsFeed(pool);
+    const feed = await readNewsFeed(pool,true);
     const group = feed.groups.find(g => g.canonical.id === id || g.duplicates.some(a => a.id === id));
     res.json({ data: group ?? null });
   });

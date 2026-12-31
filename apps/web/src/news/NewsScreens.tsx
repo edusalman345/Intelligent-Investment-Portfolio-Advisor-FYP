@@ -72,12 +72,12 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
     setParams(next, { replace: true });
   }
   return <>
-    {feed.sbpReferences?.length && <Panel title="State Bank of Pakistan" subtitle="Manually verified references. These links are separate from automatic collection.">
+    {feed.sbpReferences?.length && <Panel title="State Bank of Pakistan" subtitle="Manually verified references. Additional links outside the collected stories.">
       <ul>{feed.sbpReferences.map(item=><li key={item.date}>{item.date} | {item.url &&
         <a className="text-link" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>}
         {item.url?.startsWith('https://www.bis.org/') ? ' (BIS speech archive)' : ' (SBP statement, PDF)'}</li>)}</ul>
     </Panel>}
-    {filters.dateBasis === 'source' && <Notice tone="info">The World Bank reports approval dates. GOV.UK timestamps may reflect updates. Neither establishes first publication.</Notice>}
+    {filters.dateBasis === 'source' && <Notice tone="info">The World Bank reports approval dates. GOV.UK timestamps may reflect updates. Issuer dates refer to documents or decisions. BIS dates indicate publication by BIS.</Notice>}
     <Panel title="Filter stories" subtitle="Dates use Pakistan Standard Time">
       <div className="news-filters">
         <FilterBar label="News filters">
@@ -93,7 +93,7 @@ function NewsFeedContent({ feed }: { feed: NewsFeed }) {
           <Field label="Date field"><select value={filters.dateBasis}
             onChange={event => setFilter('dateBasis', event.target.value === 'ingested' ? '' : event.target.value)}>
             <option value="ingested">Collected</option><option value="published">Published</option>
-            {feed.synthetic === false && <option value="source">Approval or public update</option>}
+            {feed.synthetic === false && <option value="source">Source date</option>}
           </select></Field>
           <Field label="From date"><input type="date" value={filters.from} onChange={event => setFilter('from', event.target.value)}/></Field>
           <Field label="To date"><input type="date" value={filters.to} onChange={event => setFilter('to', event.target.value)}/></Field>
@@ -115,7 +115,7 @@ export function NewsFeedPage({ adapter, showOperations }: { adapter: NewsAdapter
   const load = useCallback(() => adapter.loadFeed(), [adapter]);
   const { data, loading, error, refresh } = useResource(load);
   return <PageLayout eyebrow="MARKETS & RESEARCH" title="Financial news"
-    description={data?.synthetic === false ? 'Pakistan financial updates from public records. First publication dates are unavailable.' : 'Browse fictional company and sector stories set in the Pakistan market.'}
+    description={data?.synthetic === false ? 'Pakistan financial updates from public sources. Issuer reports are curated. Publication times appear when available.' : 'Browse fictional company and sector stories set in the Pakistan market.'}
     action={<div className="news-page-actions">{data && <Badge>{feedLabel(data)}</Badge>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
     {loading ? <ResourceState kind="loading" message="Loading news"/>
       : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
@@ -159,6 +159,12 @@ function ArticleDetails({ group, feed }: { group: NewsArticleGroup; feed: NewsFe
               {' / '}<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" rel="noreferrer">OGL v3.0</a></dd></div>}
           {feed.synthetic === false && article.url?.startsWith('https://projects.worldbank.org/') &&
             <div><dt>Original record</dt><dd><a href={article.url} rel="noreferrer">World Bank project</a></dd></div>}
+          {article.url && ['pk-references','bis-sbp'].includes(article.sourceId) &&
+            <div><dt>Original record</dt><dd><a href={article.url} rel="noreferrer">{new URL(article.url).hostname}</a></dd></div>}
+          {article.sourceDate && <div><dt>Source date</dt><dd>{article.sourceDate}</dd></div>}
+          {article.processingStatus && <div><dt>Processing status</dt><dd>{article.processingStatus}</dd></div>}
+          {article.processedAt && <div><dt>Processed</dt><dd><NewsTime value={article.processedAt}/></dd></div>}
+          {!!article.sectors?.length && <div><dt>Issuer sectors</dt><dd>{article.sectors.join(', ')}</dd></div>}
           <div><dt>Source</dt><dd>{sourceName(feed, article.sourceId)}</dd></div>
           <div><dt>Category</dt><dd><Badge>{article.category}</Badge>{article.categoryConfidence !== undefined && <span> {Math.round(article.categoryConfidence * 100)}% rule confidence</span>}{article.categoryMethod && <span> · {article.categoryMethod}</span>}</dd></div>
           <div><dt>Published</dt><dd><NewsTime value={article.publishedAt}/></dd></div>

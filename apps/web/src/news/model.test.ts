@@ -3,6 +3,13 @@ import { createNewsFixtureAdapter } from './fixtures';
 import { emptyNewsFilters, filterNews, newsDate } from './model';
 
 describe('news frontend data', () => {
+  it('filters verified source dates independently of an unknown publication time',async()=>{
+    const {groups}=await createNewsFixtureAdapter().loadFeed();
+    const article={...groups[0]!.canonical,sourceDate:'2026-10-23',publishedAt:null};
+    expect(newsDate(article,'source')).toBe('2026-10-23');
+    expect(newsDate(article,'published')).toBeNull();
+  });
+
   it('preserves canonical groups when one source variant satisfies all filters', async () => {
     const { groups } = await createNewsFixtureAdapter().loadFeed();
     const filters = { ...emptyNewsFilters, category: 'Energy', sourceId: 'sample-economy-wire', assetId: 'PSO', from: '2026-12-12', to: '2026-12-12' };

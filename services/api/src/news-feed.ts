@@ -1,3 +1,4 @@
+import { bisUrl, referenceUrls, readBis, referenceReports } from './news-pakistan.js';
 import { readUkNews } from './news-uk.js';
 import { readWorldBank } from './news-world-bank.js';
 import { z } from 'zod';
@@ -10,11 +11,11 @@ export const assets = [
   { id: 'SYS', symbol: 'SYS', name: 'Systems Limited' },
 ];
 
-export const sourceId = z.enum(['world-bank-pk', 'gov-uk-pk', 'sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
+export const sourceId = z.enum(['bis-sbp','pk-references','world-bank-pk', 'gov-uk-pk', 'sample-market-desk', 'sample-economy-wire', 'sample-company-bulletin']);
 export type SourceId = z.infer<typeof sourceId>;
 const key = z.string().regex(/^[a-z0-9-]{1,100}$/);
 const report = z.object({
-  id: key, externalId: key, title: z.string().trim().min(1).max(300),
+  id: key, externalId: key, sourceDate:z.iso.date().optional(), title: z.string().trim().min(1).max(300),
   summary: z.string().trim().max(2000), assetIds: z.array(z.enum(['OGDC','PSO','LUCK','HBL','SYS'])).max(5),
   url: z.string().regex(/^https:\/\/news\.invalid\/[a-z0-9-]{1,100}$/),
   publishedAt: z.iso.datetime().nullable(), discoveredAt: z.iso.datetime(),
@@ -49,36 +50,41 @@ const wire = [
   sample('sbp-rate', 'State Bank raises policy rate', 'On 2026-12-16, State Bank of Pakistan raised the policy rate by 25 basis points.', [],16),
 ];
 
-type Source = (id: SourceId, signal: AbortSignal) => Promise<{ status: number; items: unknown }>;
-const provider: Source = async (id, signal) => {
+type Source = (id: SourceId, signal: AbortSignal, known?:ReadonlySet<string>) => Promise<{ status: number; items: unknown }>;
+const provider: Source = async (id, signal, known) => {
   switch (id) {
-    case 'gov-uk-pk': return readUkNews(signal);
-    case 'world-bank-pk': return readWorldBank(signal);
+    case 'bis-sbp': return readBis(signal);
+    case 'pk-references': return {status:200,items:referenceReports(new Date())};
+    case 'gov-uk-pk': return readUkNews(signal, known);
+    case 'world-bank-pk': return readWorldBank(signal, known);
     case 'sample-market-desk': return { status: 200, items: desk };
     case 'sample-economy-wire': return { status: 200, items: wire };
     case 'sample-company-bulletin': return { status: 503, items: [] };
   }
 };
 
-export async function readBatch(id: SourceId, source: Source = provider, timeout = id.startsWith('sample-') ? 3000 : 10000) {
+export async function readBatch(id: SourceId, source: Source = provider, timeout = id.startsWith('sample-') ? 3000 : 20000, known?:ReadonlySet<string>) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await Promise.race([
-      source(id, controller.signal),
+      source(id, controller.signal,known),
       new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error()), { once: true })),
     ]);
     if (response.status === 429) return { error: 'Source rate limited. Retry later.' };
     if ([401,403].includes(response.status)) return { error: 'Source permission denied.' };
     if (response.status !== 200) return { error: 'Source unavailable.' };
-    const schema: z.ZodType<Report> = id === 'world-bank-pk' ? report.extend({
+    const schema: z.ZodType<Report> = id==='bis-sbp' || id==='pk-references' ? report.extend({
+      url: id==='bis-sbp' ? z.string().regex(bisUrl) : z.string().refine(url=>referenceUrls.has(url)),
+      assetIds:z.array(z.never()).max(0),sourceDate:z.iso.date(),
+    }) : id === 'world-bank-pk' ? report.extend({
       url: z.string().regex(/^https:\/\/projects\.worldbank\.org\/en\/projects-operations\/project-detail\/P[0-9]{6}$/),
       publishedAt: z.null(), assetIds: z.array(z.never()).max(0),
     }) : id === 'gov-uk-pk' ? report.extend({
       url: z.string().regex(/^https:\/\/www\.gov\.uk\/government\/news\/[a-z0-9-]{1,240}$/),
       publishedAt: z.null(), assetIds: z.array(z.never()).max(0),
     }) : report;
-    const parsed = z.array(schema.refine(dated)).max(100).safeParse(response.items);
+    const parsed = z.array(schema.refine(dated)).max(id==='gov-uk-pk' ? 300 : 100).safeParse(response.items);
     if (!parsed.success) return { error: 'Invalid feed. No articles saved.' };
     return { items: parsed.data };
   } catch {
