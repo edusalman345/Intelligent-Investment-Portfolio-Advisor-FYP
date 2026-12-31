@@ -3,7 +3,9 @@ import type {
   EventType, NewsArticle, NewsAsset, NewsFeed,
 } from '@ifms/contracts';
 
-export const detectorVersion = 'english-rules-1.4';
+import { referenceEvent, referenceRelation, withSentiment, type HeadlineScore } from './events-public.js';
+
+export const detectorVersion = 'english-rules-1.5';
 type Rule = { topic: string; pattern: RegExp; labels: EventType[]; points: number };
 const rules: Rule[] = [
   { topic: 'Public announcement', pattern: /\bissued a financial news update\b/i, labels: ['Public announcement'], points: 15 },
@@ -105,15 +107,22 @@ function available(article: NewsArticle, cutoff: number) {
   return [article.discoveredAt, article.ingestedAt, article.publishedAt].every(date => date === null || Date.parse(date) <= cutoff);
 }
 
-export function detectEvents(feed: NewsFeed, cutoff: string) {
+export function detectEvents(feed: NewsFeed, cutoff: string, scores?: ReadonlyMap<string, HeadlineScore>) {
   const real = feed.synthetic === false;
-  if (feed.synthetic !== true && !(real && !feed.assets.length && feed.groups.every(({ canonical, duplicates }) =>
-    ['world-bank-pk','gov-uk-pk'].includes(canonical.sourceId) && !canonical.assetIds.length && !duplicates.length))) {
+  if (feed.synthetic !== true && !(real && feed.groups.every(({ canonical, duplicates }) =>
+    [canonical,...duplicates].every(article => ['world-bank-pk','gov-uk-pk','pk-references','bis-sbp'].includes(article.sourceId))))) {
     throw new Error('Unsupported event provenance.');
   }
   const records: { event: DetectedEvent; entities: EventEntity[]; articleId: string }[] = [];
   for (const { canonical: article, duplicates } of feed.groups) {
     if (!available(article, Date.parse(cutoff))) continue;
+    // A speech listing alone does not establish a financial decision.
+    if (real && article.sourceId === 'bis-sbp') continue;
+    if (real && article.sourceId === 'pk-references') {
+      const record = referenceEvent(article, feed.assets, cutoff, detectorVersion, scores?.get(article.id));
+      if (record) records.push(record);
+      continue;
+    }
     const seen = new Set<string>();
     for (const field of ['summary', 'title'] as const) {
       for (const sentence of article[field].matchAll(/(?:[^.!?;]|\.(?=\d))+[.!?;]?/g)) {
@@ -137,6 +146,9 @@ export function detectEvents(feed: NewsFeed, cutoff: string) {
           const quantified = text.split(/\band\b/i).find(part => rule.pattern.test(part))?.match(/\b\d+(?:\.\d+)?(?:%(?!\w)| basis points\b)/i)?.[0] ?? null;
           const confidence = scoped ? .85 : .45;
           const identified = scoped && rule.labels.length > 0;
+          const labels: EventType[] = rule.topic === 'Project approval' && real
+            ? [...rule.labels,'Economic developments'] : rule.labels;
+          const significance = assessment(rule, evidence, quantified, scoped, cutoff);
           records.push({
             articleId: article.id, entities,
             event: {
@@ -144,11 +156,13 @@ export function detectEvents(feed: NewsFeed, cutoff: string) {
               title: rule.topic + ' - ' + article.title, summary: text.trim(),
               occurredAt: article.sourceId === 'gov-uk-pk' ? null : occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
               status: identified ? 'identified' : 'insufficient',
-              statusNote: identified ? null : 'Insufficient evidence to resolve the subject or assign a supported event type.',
-              classifications: rule.labels.map(label => ({ label, confidence, method: 'Assertion and trigger rules', version: detectorVersion })),
+              statusNote: !identified ? 'Insufficient evidence to resolve the subject or assign a supported event type.'
+                : article.sourceId === 'gov-uk-pk' ? 'Confirms government reporting only. An opinion, proposal or forecast in the headline does not establish a completed action.'
+                : null,
+              classifications: labels.map(label => ({ label, confidence, method: 'Assertion and trigger rules', version: detectorVersion })),
               assetIds: entities.flatMap(entity => entity.assetId ? [entity.assetId] : []),
               entityIds: entities.map(entity => entity.id), mentions, evidence,
-              significance: assessment(rule, evidence, quantified, scoped, cutoff),
+              significance: real ? withSentiment(significance, article, scores?.get(article.id)) : significance,
             },
           });
         }
@@ -167,9 +181,19 @@ export function relateEvents(events: readonly DetectedEvent[], articles: readonl
       const left = byId.get(first.evidence[0]?.id ?? '');
       const right = byId.get(second.evidence[0]?.id ?? '');
       if (!left || !right) continue;
+      if (left.sourceId === 'pk-references' || right.sourceId === 'pk-references') {
+        const relation = referenceRelation(first,second,left,right);
+        if (relation) relations.push(relation);
+        continue;
+      }
       // A batch ingestion timestamp cannot establish proximity between approvals.
       const projects = left.sourceId === 'world-bank-pk' && right.sourceId === 'world-bank-pk';
       if (projects && (!first.occurredAt || !second.occurredAt)) continue;
+      // Shared institution and nearby approval dates alone over-link unrelated sectors.
+      const topics = /\b(?:revenue|flood|irrigation|agriculture|energy|water|education|health|transport|housing|power|tourism)\b/g;
+      const sharedTopic = projects ? left.title.toLowerCase().match(topics)?.find(topic =>
+        right.title.toLowerCase().match(topics)?.includes(topic)) : undefined;
+      if (projects && !sharedTopic && left.title.trim().toLowerCase() !== right.title.trim().toLowerCase()) continue;
       const delta = projects ? Math.abs(Date.parse(first.occurredAt!) - Date.parse(second.occurredAt!))
         : Math.abs(Date.parse(left.publishedAt ?? left.discoveredAt) - Date.parse(right.publishedAt ?? right.discoveredAt));
       if (delta > 30 * 86400000) continue;
@@ -178,9 +202,10 @@ export function relateEvents(events: readonly DetectedEvent[], articles: readonl
       if (!projects && !same && !shared) continue;
       relations.push({
         fromEventId: first.id, toEventId: second.id,
-        type: same ? 'Same development' : 'Shared entity',
+        type: same ? 'Same development' : projects ? 'Temporal development' : 'Shared entity',
         confidence: same ? .9 : delta < 7 * 86400000 ? .75 : .55,
-        note: projects ? 'World Bank approvals in Pakistan within 30 days. No causal claim.' : same ? 'Reported together in one canonical article.' : 'Shared asset ' + shared + ' within 30 days. No causal claim.',
+        note: projects ? 'World Bank approvals within 30 days with ' +
+          (sharedTopic ? 'a shared topic (' + sharedTopic + ')' : 'matching titles') + '. No causal claim.' : same ? 'Reported together in one canonical article.' : 'Shared asset ' + shared + ' within 30 days. No causal claim.',
         evidence: (same ? [left] : [left, right]).map(article => ({ kind: 'article', id: article.id })),
       });
     }

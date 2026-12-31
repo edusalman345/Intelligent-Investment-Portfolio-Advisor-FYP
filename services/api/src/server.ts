@@ -3,7 +3,8 @@ import { readFreeMarket } from './psx-free.js';
 import { localReader } from './psx-archive.js';
 import { scheduleNews } from './news-schedule.js';
 import { refreshHeadlines } from './sentiment.js';
-import { collectNews } from './news.js';
+import { collectTimes } from './publication-times.js';
+import { collectNews,readNewsFeed,newsProvenance } from './news.js';
 import { refreshEvents } from './events.js';
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
@@ -19,6 +20,9 @@ const collector = collectionEnabled ? await scheduleNews(async ()=>{
   await collectNews(pool);
   await refreshHeadlines(pool);
   await refreshEvents(pool);
+  if(config.nodeEnv==='development' && newsProvenance()==='pakistan-public'){
+    void readNewsFeed(pool,true).then(collectTimes).catch(()=>process.stderr.write('Publication history unavailable.\n'));
+  }
 }) : undefined;
 // Same local-reader restrictions and single-flight cache as manual requests.
 function updateMarket() {

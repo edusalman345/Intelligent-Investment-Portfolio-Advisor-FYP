@@ -7,6 +7,7 @@ import type { IntelligenceSignals, ModelEvaluation, ModelRun, SignalKind } from 
 import { requireAdmin, requireAuth, requireCsrf } from './auth-context.js';
 import { HttpError, parse } from './errors.js';
 import { newsProvenance, readNewsFeed } from './news.js';
+import { withTimes } from './publication-times.js';
 import { newsActivity, reviewedCoverage } from './news-activity.js';
 import { readTrainingBars } from './training-bars.js';
 
@@ -114,7 +115,7 @@ export function createIntelligenceRouter(pool: Pool) {
   const router = Router();
   router.get('/intelligence/news-activity',requireAuth,async (_req,res)=>{
     res.set('Cache-Control','private, no-store');
-    res.json({data:newsActivity(await readNewsFeed(pool,true),reviewedCoverage(process.env.IIPA_NEWS_COVERAGE))});
+    res.json({data:newsActivity(withTimes(await readNewsFeed(pool,true)),reviewedCoverage(process.env.IIPA_NEWS_COVERAGE))});
   });
   router.get('/intelligence/signals', requireAuth, async (_req,res) => {
     if (newsProvenance() !== 'synthetic-v1') {

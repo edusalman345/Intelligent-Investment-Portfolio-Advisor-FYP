@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Link, useNavigationType } from 'react-router-dom';
 import { ConfidenceIndicator, PageLayout, PreviewIndicator, StatusIndicator } from '../foundation/Primitives';
 import { money } from '../format';
@@ -7,7 +7,29 @@ import {
   eventDetailsPath, eventFeedLabel, eventStatusLabels, formatEventTime,
   type DetectedEvent, type EventDataset, type EventEntity, type EventEvidenceRef,
 } from './model';
+import type { HistoricalReport } from '@ifms/contracts';
+import { useAuth } from '../auth';
+import { useResource } from '../hooks';
+import { api } from '../api';
 import './event-detail.css';
+
+function MarketContext({event}:{event:DetectedEvent}) {
+  const {session}=useAuth();
+  const admin=session.user?.role==='ADMIN';
+  const load=useCallback(async()=>admin ? api.get<HistoricalReport[]|null>('intelligence/psx-report?all=1') : null,[admin]);
+  const {data,error,loading,refresh}=useResource(load);
+  if(!admin) return null;
+  if(error) return <Notice>Historical context unavailable. <button onClick={refresh}>Retry</button></Notice>;
+  if(loading || !data) return null;
+  const reports=data.filter(r=>event.assetIds.includes(r.symbol));
+  return <Panel title="Historical market context" subtitle="Restricted session evidence">
+    {reports.map(r=><p key={r.symbol}>{r.symbol} through {r.asOf} | Volume trend {r.trend} ({(100*r.change).toFixed(1)}%) |
+      {r.alert?' Unusual activity':' No anomaly flagged'}</p>)}
+    <p>Reference dates alone cannot establish a matching session. Historical activity adds no points without
+      verified timing and does not establish a market reaction.</p>
+    <Link className="text-link" to="/intelligence/anomalies">Review historical evidence</Link>
+  </Panel>;
+}
 
 const detailSections = [
   { id: 'classification', title: 'Classification' },
@@ -93,6 +115,7 @@ function ClassificationSection({ event }: { event: DetectedEvent }) {
         <div><dt>Detected</dt><dd><EventTime value={event.detectedAt}/></dd></div>
         <div><dt>Detection confidence</dt><dd><ConfidenceIndicator confidence={event.confidence}/></dd></div>
       </dl>
+      {event.referenceDate && <p>Document date {event.referenceDate}. Occurrence time unverified.</p>}
       {event.statusNote && <Notice tone={event.status === 'failed' ? 'error' : 'info'}>{event.statusNote}</Notice>}
       {event.classifications.length
         ? <ul className="event-detail-cards">
@@ -232,6 +255,7 @@ export function EventDetail({ dataset, event, preview }: {
       </div>
       <div id="identified-entities" tabIndex={-1}><EntitiesSection event={event} dataset={dataset}/></div>
       <div id="event-significance" tabIndex={-1}><SignificanceSection significance={event.significance} dataset={dataset} preview={preview}/></div>
+      {dataset.synthetic===false && event.assetIds.length>0 && <MarketContext event={event}/>}
       <div id="related-events" tabIndex={-1}><RelatedEventsSection event={event} dataset={dataset}/></div>
     </div>
   </PageLayout></div>;

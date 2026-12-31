@@ -9,6 +9,7 @@ import request from 'supertest';
 import {createApp} from '../../src/app.js';
 import {tokenHash} from '../../src/auth-context.js';
 import {collectNews,readNewsFeed} from '../../src/news.js';
+import {refreshEvents} from '../../src/events.js';
 import {scoreHeadlines} from '../../src/sentiment.js';
 import {createTestPool,resetDatabase,testConfig} from './helpers.js';
 
@@ -62,7 +63,7 @@ test('local model review requires the authorized account, CSRF, unchanged covera
   assert.ok(expected>=10);
   const before=await request(app).get('/api/v1/intelligence/sentiment').set('Cookie',cookie).expect(200);
   let count=0;
-  const classify=async(titles:string[])=>{count+=titles.length;return titles.map(()=>null);};
+  const classify=async(titles:string[])=>{count+=titles.length;return titles.map(()=>({label:'positive' as const,score:.8}));};
   await scoreHeadlines(pool,classify);
   await scoreHeadlines(pool,classify);
   assert.equal(count,before.body.data.pending);
@@ -73,4 +74,18 @@ test('local model review requires the authorized account, CSRF, unchanged covera
   await request(app).get('/api/v1/intelligence/news-activity').expect(401);
   const activity=await request(app).get('/api/v1/intelligence/news-activity').set('Cookie',cookie).expect(200);
   assert.equal(activity.body.data.evidence,null);
+  await refreshEvents(pool);
+  await refreshEvents(pool);
+  const graph=(await request(app).get('/api/v1/events').set('Cookie',cookie).expect(200)).body.data;
+  const issuerEvents=graph.events.filter((event:{assetIds:string[]})=>event.assetIds.length);
+  assert.equal(issuerEvents.length,8);
+  assert.equal(new Set(issuerEvents.flatMap((e:{assetIds:string[]})=>e.assetIds)).size,5);
+  // A replay may encounter previously saved abstentions. Never assign a sentiment bonus to those.
+  const scored=new Set(response.body.data.predictions.filter((p:{label:string|null})=>p.label!==null)
+    .map((p:{id:string})=>p.id));
+  for(const item of issuerEvents){
+    assert.equal(item.significance.factors.some((f:{name:string})=>f.name==='Sentiment'),
+      scored.has(item.evidence[0].id));
+  }
+  assert.ok(graph.relations.some((r:{type:string;note:string})=>r.type==='Temporal development' && r.note.includes('SBP')));
 });
