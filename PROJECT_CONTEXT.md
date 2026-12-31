@@ -1,6 +1,24 @@
 # IIPA project context
 
-## P1 integrated acceptance, 2026-12-31
+## P1 independent evaluation, 2027-01-01
+
+Resume in .tmp/integrated on feature/p1-evaluation-packets stacked on
+PR #19 at 0194431. Compare 0194431..HEAD. [Review guide](docs/P1_REVIEW.md)
+covers five public evidence sheets and a separate restricted volume packet.
+No database writes, model refits, grant changes or UI changes. Restarted
+the existing local PostgreSQL cluster for read-only evidence checks.
+Kept all packets, reviewer files and frozen predictions outside Git.
+
+Working revision added adjudicated-review.py, check-review.py and the
+standalone gnews-coverage.mjs probe. All four --verify-only batches aligned.
+Blank batches rejected. Existing benchmark matrix arithmetic reproduced.
+Offline probe and focused lint passed. No API key configured. No live GNews
+coverage, new classification metrics or human decisions inferred.
+Await authorized independent submissions. Separate per-case predictions
+are unavailable for the historical forests. The volume packet covers the
+active robust model only. No acceptance status change or release.
+
+## Previous P1 integrated acceptance, 2026-12-31
 
 Resume in .tmp/integrated on feature/p1-integrated-acceptance, stacked on
 draft #18 at 194d86c. Compare 194d86c..HEAD. Both base checks passed.
