@@ -1,3 +1,6 @@
+import { useAuth } from '../auth';
+import { VolumeModels } from './VolumeModels';
+import { NewsActivity } from './NewsActivity';
 import { HeadlineAnalysis } from './HeadlineAnalysis';
 import { HistoricalAnalysis } from './HistoricalAnalysis';
 import { useCallback } from 'react';
@@ -81,12 +84,14 @@ function assetName(data: IntelligenceSignals, id: string) {
 
 export function SignalScreen({ adapter, kind, preview }: { adapter: IntelligenceAdapter; kind: SignalKind; preview: boolean }) {
   const { data, loading, error, refresh } = useSignals(adapter);
+  const {session}=useAuth();
   return <PageLayout eyebrow="ML INTELLIGENCE" title={kinds[kind].title} description={kinds[kind].description} action={preview && data?.synthetic !== false && <Badge tone="demo">Synthetic data</Badge>}>
     {kind !== 'sentiment' && <HistoricalAnalysis/>}
+    {kind==='anomaly' && session.user?.role==='ADMIN' && data?.synthetic===false && <VolumeModels mode="active"/>}
     {loading ? <ResourceState kind="loading" message="Loading signals"/>
       : error ? <ResourceState kind="error" message="Signals could not be loaded." onRetry={refresh}/>
       : data?.synthetic === false ? (kind === 'sentiment' ? <HeadlineAnalysis/>
-        : <Notice>Historical activity is available only to authorized accounts with eligible market data.</Notice>)
+        : <NewsActivity/>)
       : data?.signals.length ? <SignalResults data={data} kind={kind}/> : <ResourceState kind="empty" message="No active signals. An administrator must train and activate a synthetic batch."/>}
   </PageLayout>;
 }

@@ -41,6 +41,8 @@ export interface HistoricalReport {
   }>;
 }
 export * from './sentiment.js';
+export * from './news-activity.js';
+export * from './volume-training.js';
 
 export * from './pkr-watch.js';
 

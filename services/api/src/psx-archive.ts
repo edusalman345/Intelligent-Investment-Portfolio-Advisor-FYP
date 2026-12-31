@@ -86,6 +86,8 @@ export function archiveRouter(reader: ReturnType<typeof localReader>) {
         ORDER BY (report->>'symbol'='OGDC') DESC,report->>'symbol',asset_id`);
       await client.query('COMMIT');
       res.json({data:all ? result.rows.map(row=>row.report) : result.rows[0]?.report ?? null});
+    } catch {
+      throw new HttpError(503,'HISTORY_UNAVAILABLE','Historical reports are unavailable. Retry later.');
     } finally {
       client.release(true);
     }

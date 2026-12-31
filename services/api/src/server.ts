@@ -2,6 +2,7 @@ import { permitted } from './local-sources.js';
 import { readFreeMarket } from './psx-free.js';
 import { localReader } from './psx-archive.js';
 import { scheduleNews } from './news-schedule.js';
+import { refreshHeadlines } from './sentiment.js';
 import { collectNews } from './news.js';
 import { refreshEvents } from './events.js';
 import { createServer } from 'node:http';
@@ -16,6 +17,7 @@ const server=createServer(createApp({pool,config,reader}));
 const collectionEnabled = config.nodeEnv === 'development' || config.nodeEnv === 'test';
 const collector = collectionEnabled ? await scheduleNews(async ()=>{
   await collectNews(pool);
+  await refreshHeadlines(pool);
   await refreshEvents(pool);
 }) : undefined;
 // Same local-reader restrictions and single-flight cache as manual requests.

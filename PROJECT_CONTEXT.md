@@ -1,6 +1,26 @@
 # IIPA project context
 
-## M5 financial news, 2026-12-31
+## M4 local intelligence, 2026-12-31
+
+Resume in .tmp/integrated on feature/authorized-ml-intelligence stacked on
+draft #16 at 8d7b9be (base CI passed). Compare 8d7b9be..HEAD. See
+[operation and rollback](docs/M4_LOCAL.md). Shared contracts, intelligence
+screens, API collection, restricted model review, migration 018, tests and
+blind sentiment scoring changed. No PSX import or prior experiment repeated.
+
+Local working revision passed npm run typecheck, lint, test (82 web and
+65 API), build and test:db (67 including fresh and replay), packaging (10)
+and targeted Chromium (9 before final coverage input and error handling).
+One initial report HTTP 500, then repeated authorized browser passes across
+five instruments including after restart. Public runtime classified 91
+canonical headlines, eight issuer-linked. One dated story, insufficient
+activity history. Disposable database verified persistence and fixture
+training, activation, rollback and access controls. Existing application
+remains on 017, transient inference. Pending owner authorization for 018
+and separate restricted volume fitting. Await independent labels in
+.tmp/annotation-packet. Verify hosted checks and review before acceptance.
+
+## Previous M5 financial news, 2026-12-31
 
 Resume in .tmp/integrated on feature/pakistan-financial-news based on
 draft PR #15 at d07555a. Compare d07555a..HEAD. The base CI passed.
