@@ -4,7 +4,7 @@
 
 Resume in .tmp/integrated on feature/pkr-market-completion, stacked on
 PR #14 feature/free-pakistan-sources at ce9ed60. Compare ce9ed60..HEAD.
-8e59aff added the display and watchlist work. The acceptance revision
+8e59aff added display and watchlists. Draft PR #15 revision acb851f
 adds a separate valuation cutoff. See [checks and recovery](docs/M2_M3_LOCAL_PR.md)
 and [market permissions](docs/FREE_MARKET.md). Migration 016 applied twice
 successfully with minimum grants after backup. No archive changes.
@@ -12,7 +12,9 @@ Normal Chrome login, seven instruments, five delayed equity valuations
 with in-memory test holdings, disposable transaction and ownership tests
 passed. Existing account had no open positions. Keep quotes and derived
 market values transient. No announcement access, deployment or merge.
-Check hosted CI on the latest head and obtain independent review.
+Chrome observed a scheduled refresh with seven instruments and 25 unique
+daily bars. Linux audit flagged ws through 8.23.3 on acb851f. Retest the
+targeted 8.23.4 lockfile update in CI and obtain independent review.
 
 ## Previous localhost source integration, 2026-12-31
 

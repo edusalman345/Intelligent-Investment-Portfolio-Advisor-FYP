@@ -22,7 +22,8 @@ Acceptance revision over 8e59aff, 2026-12-31. npm run typecheck, npm run lint,
 npm run build and npm test passed (81 web and 55 API). Node --import tsx
 --test --test-concurrency=1 passed 54 PostgreSQL tests across auth, discovery,
 market, pkr-watch and portfolio. Earlier fresh and repeat migration checks and
-10 packaging tests passed. The approved ws lockfile patch is 8.23.2.
+10 packaging tests passed. The approved ws lockfile patch is 8.23.4.
+The initial run on acb851f identified newer advisories on 8.23.2.
 
 npm run test:e2e -- p1.spec.ts pkr-watch.spec.ts pkr.spec.ts passed in Chrome.
 All seven watchlist entries survived an API restart in disposable testing.
