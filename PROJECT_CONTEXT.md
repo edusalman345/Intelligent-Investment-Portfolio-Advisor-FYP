@@ -14,7 +14,11 @@ passed. Existing account had no open positions. Keep quotes and derived
 market values transient. No announcement access, deployment or merge.
 Chrome observed a scheduled refresh with seven instruments and 25 unique
 daily bars. Linux audit flagged ws through 8.23.3 on acb851f. Retest the
-targeted 8.23.4 lockfile update in CI and obtain independent review.
+latest browser suite and obtain independent review. Both hosted audits
+passed on 1c5a79c with ws 8.23.4. A late signed-out redirect failed in
+the full suite. PKR browser flows now remount through normal navigation
+to avoid redundant session requests. Targeted Chrome checks including
+the original subscription redirect passed. Check CI on HEAD.
 
 ## Previous localhost source integration, 2026-12-31
 
