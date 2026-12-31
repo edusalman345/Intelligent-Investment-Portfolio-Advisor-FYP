@@ -5,9 +5,10 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import type { Pool } from 'pg';
 import { createAuthRouter, type AuthRouterOptions } from './auth.js';
-import { createSentimentRouter } from './sentiment.js';
+import { createSentimentRouter, refreshHeadlines } from './sentiment.js';
 import { createNewsRouter } from './news.js';
 import { createEventsRouter, refreshEvents } from './events.js';
+import { volumeRouter } from './volume-training.js';
 import { createIntelligenceRouter } from './intelligence.js';
 import { loadAuth } from './auth-context.js';
 import { createPkrWatchRouter } from './pkr-watch.js';
@@ -62,7 +63,7 @@ export function createApp(options: AuthRouterOptions & { reader?: ReturnType<typ
     return {market,until:Math.min(Date.parse(until!),Date.parse(display!))};
   }));
   app.use('/api/v1',loadAuth(pool),createAuthRouter(options),createPortfolioRouter({pool,config}),archiveRouter(options.reader),localSources(config, options.reader),createMarketRouter({pool,config,provider:options.marketProvider}),createSubscriptionRouter(pool),
-    createNewsRouter(pool, refreshEvents), createIntelligenceRouter(pool), createSentimentRouter(pool), createEventsRouter(pool));
+    createNewsRouter(pool, async db=>{await refreshHeadlines(db);await refreshEvents(db);}), volumeRouter(pool,config,options.reader), createIntelligenceRouter(pool), createSentimentRouter(pool), createEventsRouter(pool));
   app.use((_request,_response,next)=>next(new HttpError(404,'NOT_FOUND','Endpoint not found.')));
   const errorHandler: ErrorRequestHandler=(error,_request,response,_next)=> {
     let status=500,code='INTERNAL_ERROR',message='The request could not be completed.';

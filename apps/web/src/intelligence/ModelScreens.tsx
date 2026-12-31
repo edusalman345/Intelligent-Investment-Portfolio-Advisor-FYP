@@ -1,3 +1,4 @@
+import { VolumeModels } from './VolumeModels';
 import { HistoricalAnalysis } from './HistoricalAnalysis';
 import { comparableEvaluations } from './model';
 import { useCallback, useState } from 'react';
@@ -80,9 +81,10 @@ export function RunHistory({ adapter, preview }: ModelScreenProps) {
   const run = data?.runs.find(item => item.id === runId) ?? data?.runs[0];
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model training runs"
-    description={data?.syntheticEnabled === false ? 'Independent sentiment benchmark. Market training runs offline.' : preview ? 'Fit and evaluate models on synthetic articles and price history. Review all three results before activation.' : 'Inspect run history, model versions and training parameters.'}
+    description={data?.syntheticEnabled === false ? 'Reviewed historical activity and the independent financial sentiment benchmark.' : preview ? 'Fit and evaluate models on synthetic articles and price history. Review all three results before activation.' : 'Inspect run history, model versions and training parameters.'}
     action={preview && data?.syntheticEnabled !== false && <Badge tone="demo">Synthetic data</Badge>}>
     <HistoricalAnalysis/>
+    {data?.syntheticEnabled===false && <VolumeModels mode="train"/>}
     <SentimentBenchmark/>
     {data?.syntheticEnabled !== false && <button type="button" className="button button-primary" disabled={busy || loading}
       onClick={train}>{busy ? 'Training models...' : 'Train synthetic models'}</button>}
@@ -151,9 +153,10 @@ export function ModelEvaluation({ adapter, preview }: ModelScreenProps) {
   }
 
   return <PageLayout eyebrow="ML INTELLIGENCE ENGINE" title="Model evaluation"
-    description={data?.syntheticEnabled === false ? 'Independent sentiment benchmark. Market training runs offline.' : preview ? 'Measured on a small synthetic holdout. These scores cannot establish performance on real data.' : 'Review evaluation periods, model versions and measured metrics.'}
+    description={data?.syntheticEnabled === false ? 'Reviewed historical activity and the independent financial sentiment benchmark.' : preview ? 'Measured on a small synthetic holdout. These scores cannot establish performance on real data.' : 'Review evaluation periods, model versions and measured metrics.'}
     action={preview && data?.syntheticEnabled !== false && <Badge tone="demo">Synthetic data</Badge>}>
     <HistoricalAnalysis/>
+    {data?.syntheticEnabled===false && <VolumeModels mode="evaluate"/>}
     <SentimentBenchmark evaluation/>
     {loading && <ResourceState kind="loading" message="Loading model evaluations…"/>}
     {error && <ResourceState kind="error" message="Model evaluations could not be loaded." onRetry={refresh}/>}
