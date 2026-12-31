@@ -1,17 +1,18 @@
 # IIPA project context
 
-## Local M2 and M3, 2026-12-31
+## M1-M3 acceptance, 2026-12-31
 
-Resume in .tmp/integrated on feature/pkr-market-completion, stacked locally
-on PR #14 feature/free-pakistan-sources at ce9ed60. Compare ce9ed60..HEAD
-and inspect working changes separately. See [local draft and checks](docs/M2_M3_LOCAL_PR.md)
-and [display-only collection](docs/FREE_MARKET.md). No push or hosted PR.
-Migration 016 and test users were exercised only on disposable databases.
-The existing app database still needs owner approval for migration and
-least-privilege grants. Do not price PKR positions with display-only data.
-No announcement access, reimport, durable feed updates or deployment.
-PR #14 Linux audit failed on ws. Local lockfile uses 8.23.2. Hosted checks
-and independent review remain outstanding. Preserve the original checkout.
+Resume in .tmp/integrated on feature/pkr-market-completion, stacked on
+PR #14 feature/free-pakistan-sources at ce9ed60. Compare ce9ed60..HEAD.
+8e59aff added the display and watchlist work. The acceptance revision
+adds a separate valuation cutoff. See [checks and recovery](docs/M2_M3_LOCAL_PR.md)
+and [market permissions](docs/FREE_MARKET.md). Migration 016 applied twice
+successfully with minimum grants after backup. No archive changes.
+Normal Chrome login, seven instruments, five delayed equity valuations
+with in-memory test holdings, disposable transaction and ownership tests
+passed. Existing account had no open positions. Keep quotes and derived
+market values transient. No announcement access, deployment or merge.
+Check hosted CI on the latest head and obtain independent review.
 
 ## Previous localhost source integration, 2026-12-31
 

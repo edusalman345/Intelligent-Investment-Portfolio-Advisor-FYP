@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { HttpError, parse } from './errors.js';
 import { requireAuth, requireCsrf } from './auth-context.js';
 import { replayLedger } from './ledger.js';
-import type { Valuation } from '@ifms/contracts';
+import { fresh } from './psx-free.js';
+import type { FreeMarket, Valuation } from '@ifms/contracts';
 import type { LedgerEntry } from './ledger.js';
 import { atomic, uniqueConflict, active, audit, fingerprint, uuid, name, description, occurredAt, notes, decimal, positive, quantity, portfolioSelect } from './portfolio.js';
 
@@ -57,7 +58,9 @@ async function updateDerived(client: DB, portfolioId: string, userId: string): P
 }
 
 
-export function createPkrRouter(pool: Pool): Router {
+type Feed = {market:FreeMarket; until:number};
+type Reader = (user:{id:string;role:string})=>Promise<Feed | undefined>;
+export function createPkrRouter(pool: Pool, read?: Reader): Router {
   const router = Router();
   router.use(requireAuth);
   router.get('/assets', async (_request,response) => {
@@ -163,7 +166,9 @@ export function createPkrRouter(pool: Pool): Router {
   });
   router.get('/portfolios/:id/valuation', async (request, response) => {
     const id = parse(uuid, request.params.id); await ownPortfolio(pool, id, request.auth!.user.id);
-    response.json({ data: await valuePortfolio(pool, id) });
+    response.set('Cache-Control','private, no-store');
+    const feed = await read?.(request.auth!.user).catch(()=>undefined);
+    response.json({ data: await valuePortfolio(pool, id, feed) });
   });
   router.get('/portfolios/:id/valuation/history', async (request, response) => {
     const id = parse(uuid, request.params.id); await ownPortfolio(pool, id, request.auth!.user.id);
@@ -185,20 +190,41 @@ async function ledgerEntries(db: DB, id: string) {
   return result.rows;
 }
 
-async function valuePortfolio(db: DB, id: string): Promise<Valuation> {
+async function valuePortfolio(db: DB, id: string, feed?: Feed): Promise<Valuation> {
   const { cash, positions } = replayLedger(await ledgerEntries(db,id));
   const catalog = await db.query<{ id:string; symbol:string }>('SELECT id,symbol FROM pkr.assets ORDER BY symbol');
-  return calculatePkr({cash,positions},catalog.rows);
+  return delayedValue({cash,positions},catalog.rows,feed);
 }
 
-// The display-only feed is deliberately never an input to this calculator.
+export function delayedValue(ledger: ReturnType<typeof replayLedger>,
+  catalog: readonly {id:string;symbol:string}[], feed?: Feed, now = new Date()): Valuation {
+  const quotes = new Map<string,EligibleQuote>();
+  let expires = feed?.until ?? 0;
+  if (feed && feed.until > now.getTime()) for (const asset of catalog) {
+    if (!ledger.positions.has(asset.id)) continue;
+    const rows = feed.market.rows.filter(r=>r.symbol===asset.symbol && r.unit==='PKR');
+    const row = rows[0];
+    if (!row || rows.length!==1) continue;
+    const collected = Date.parse(row.collectedAt);
+    if (!Number.isFinite(collected) || collected>now.getTime() || collected+60000<=now.getTime()) continue;
+    const stale = row.freshness!=='delayed' || !fresh(row,now.getTime()) || feed.market.unavailable.includes(asset.symbol);
+    expires = Math.min(expires,collected+60000,stale ? Infinity : Date.parse(row.asOf)+86400000);
+    quotes.set(asset.id,{symbol:asset.symbol,currency:'PKR',price:row.value,asOf:row.asOf,source:'PSX Lens',stale});
+  }
+  const result = calculatePkr(ledger,catalog,quotes,now);
+  if (quotes.size) result.expiresAt = new Date(expires).toISOString();
+  return result;
+}
+
+// Transaction snapshots call valuePortfolio without the transient feed.
+const percent = (gain:Decimal,cost:Decimal) => cost.gt(0) ? gain.times(100).div(cost).toFixed(2) : null;
 // Callers must supply valuation-eligible quotes keyed by independent ledger asset ID.
 type EligibleQuote = {price:string; symbol:string; currency:'PKR'; source:string; asOf:string; stale:boolean};
 export function calculatePkr({cash,positions}: ReturnType<typeof replayLedger>,
   catalog: readonly {id:string;symbol:string}[], quotes: ReadonlyMap<string,EligibleQuote> = new Map(),
   now = new Date()): Valuation {
   const names = new Map(catalog.map(row=>[row.id,row.symbol]));
-  let total = new Decimal(0), pnl = new Decimal(0), unpriced = 0, stale = 0;
+  let total = new Decimal(0), pnl = new Decimal(0), cost = new Decimal(0), unpriced = 0, stale = 0;
   const lines:Valuation['positions'] = [];
   for (const [assetId,position] of positions) {
     if (position.quantity.isZero()) continue;
@@ -213,15 +239,16 @@ export function calculatePkr({cash,positions}: ReturnType<typeof replayLedger>,
     if (market && gain) {
       total = total.plus(market);
       pnl = pnl.plus(gain);
+      cost = cost.plus(position.costTotal);
     } else unpriced++;
     if (valid?.stale) stale++;
     lines.push({assetId,symbol:symbol ?? 'Unavailable',quantity:position.quantity.toFixed(8),
-      price:priced?.price ?? null,marketValue:market?.toFixed(8) ?? null,unrealizedPnl:gain?.toFixed(8) ?? null,
+      unrealizedPct:gain ? percent(gain,position.costTotal) : null,price:priced?.price ?? null,marketValue:market?.toFixed(8) ?? null,unrealizedPnl:gain?.toFixed(8) ?? null,
       source:valid?.source ?? null,asOf:valid?.asOf ?? null,isStale:!!valid?.stale,isDemo:false});
   }
   return {asOf:now.toISOString(),baseCurrency:'PKR',totalMarketValue:total.toFixed(8),
     cashValue:cash.toFixed(8),totalValue:cash.plus(total).toFixed(8),
-    unrealizedPnl:unpriced ? null : pnl.toFixed(8),unpricedPositionCount:unpriced,
+    unrealizedPct:unpriced ? null : percent(pnl,cost),unrealizedPnl:unpriced ? null : pnl.toFixed(8),unpricedPositionCount:unpriced,
     stalePositionCount:stale,isDemo:false,positions:lines};
 }
 

@@ -14,7 +14,15 @@ one-minute application caching and named-user classroom display via PSX Lens.
 Check announcements separately. Existing workbook permission does not extend
 to this feed. Keep IIPA_DELAYED_UNTIL unset until approval. Once granted,
 use a server-side ISO timestamp with explicit timezone at or before its expiry.
-Do not enable valuation, trading, public distribution or ML with this adapter.
+For this private academic demonstration only, the owner also confirmed
+delayed equity valuation and unrealized P/L. Set IIPA_PKR_VALUATION_UNTIL
+in the API process to the approved ISO cutoff. Both deadlines must be
+current. The named local administrator must own the portfolio. The server
+excludes stale or missing equity quotes, reports partial values and omits
+aggregate return when incomplete. Percentages use the remaining cost of
+open positions, including purchase fees. Cash stays separate. Transaction
+snapshots never receive the feed. No new price storage, announcements,
+trading, redistribution or ML use is authorized.
 
 ## Developer validation
 

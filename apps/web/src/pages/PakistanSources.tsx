@@ -31,7 +31,7 @@ function Sources() {
   const market = useBeforeCutoff(data?.marketUntil);
   const announcements = useBeforeCutoff(data?.announcementsUntil);
   if (!data) return null;
-  return <Panel title="Pakistan market updates" subtitle="Delayed data for private academic review. Excluded from portfolio valuation.">
+  return <Panel title="Pakistan market updates" subtitle="Delayed data for private academic review. Valuation requires separate permission.">
     {data.market && market ? <Delayed/> : <p>Delayed quotes and recent bars require separate display permission.</p>}
     {data.announcements && announcements ? <Announcements/> : <p>Company announcements require separate display permission.</p>}
     <a className="text-link" href="https://psxlens.com/license" target="_blank" rel="noopener noreferrer">Data by PSX Lens (psxlens.com)</a>

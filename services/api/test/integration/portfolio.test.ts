@@ -336,3 +336,41 @@ test('PKR cash uses eight-place decimals and rejects overdrafts and duplicate re
   assert.equal((await read('transactions')).length,5);
   assert.equal((await read('valuation/history')).length,6);
 });
+
+test('PKR delayed valuation requires the named administrator and both grants and never enters snapshots',async t=>{
+  const saved = process.env;
+  process.env = {...saved,IIPA_DELAYED_UNTIL:date(-1)};
+  delete process.env.IIPA_PKR_VALUATION_UNTIL;
+  t.after(()=>{process.env=saved;});
+  const asset = (await api('get','/pkr/assets')).body.data[0];
+  const created = await api('post','/pkr/portfolios').send({name:'Local',baseCurrency:'PKR'}).expect(201);
+  const root = '/pkr/portfolios/'+created.body.data.id;
+  await api('post',root+'/transactions').send(buy({currency:'PKR',assetId:asset.id,quantity:'2',price:'10',fees:'1'})).expect(201);
+  const bind = (account:string)=>createApp({pool,config:{...config,nodeEnv:'development'},reader:{account,pool}});
+  const check = ()=>api('get',root+'/valuation').expect(200);
+  const mock = t.mock.method(globalThis,'fetch',async (url:string)=>{
+    const symbol = url.split('/').at(-1);
+    if (symbol!==asset.symbol) return new Response(null,{status:502});
+    return Response.json({symbol,price:12,timestamp:date(),last_traded:date().slice(0,10),volume:null,status:'delayed',delayed:true});
+  });
+  app=bind(alice.id);
+  process.env.IIPA_PKR_VALUATION_UNTIL=date(-1);
+  assert.equal((await check()).body.data.unpricedPositionCount,1);
+  await pool.query("UPDATE users SET role='ADMIN' WHERE id=$1",[alice.id]);
+  app=bind(randomUUID());
+  assert.equal((await check()).body.data.unpricedPositionCount,1);
+  app=bind(alice.id);
+  delete process.env.IIPA_PKR_VALUATION_UNTIL;
+  assert.equal((await check()).body.data.unpricedPositionCount,1);
+  assert.equal(mock.mock.callCount(),0);
+  process.env.IIPA_PKR_VALUATION_UNTIL=date(-1);
+  const priced = await check();
+  assert.equal(priced.headers['cache-control'],'private, no-store');
+  assert.equal(priced.body.data.totalValue,'24.00000000');
+  assert.equal(priced.body.data.unrealizedPnl,'3.00000000');
+  assert.equal(priced.body.data.unrealizedPct,'14.29');
+  const history = (await api('get',root+'/valuation/history')).body.data;
+  assert.equal(history.at(-1).positions[0].price,null);
+  process.env.IIPA_DELAYED_UNTIL=date(1);
+  assert.equal((await check()).body.data.unpricedPositionCount,1);
+});
