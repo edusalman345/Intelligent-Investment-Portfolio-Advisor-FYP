@@ -2,13 +2,13 @@
 
 ## Local use
 
-For combined coverage apply migrations through [015](../database/migrations/015_news_uk.sql)
+For combined coverage apply migrations through [017](../database/migrations/017_news_pakistan.sql)
 with the existing migrator, then set the development API process variable
-`IIPA_NEWS_MODE=pakistan-public` and restart. This selects both public feeds.
+`IIPA_NEWS_MODE=pakistan-public` and restart. This selects the two government and development feeds, BIS and the curated Pakistan catalog.
 Each feed has independent health, provenance, collection runs and replay.
 Switch to the World Bank alone without deleting previously accepted records.
 
-For World Bank only, apply [009](../database/migrations/009_news_world_bank.sql) with the project
+For World Bank only, apply all migrations including [017](../database/migrations/017_news_pakistan.sql) with the project
 migrator on a disposable development database. Set the API process variable
 `IIPA_NEWS_MODE=world-bank-pk` in development and restart. The usual startup
 and 15-minute collector and authenticated admin replay use the same adapter.
@@ -26,7 +26,7 @@ Contains public sector information licensed under the
 Use only public Crown news metadata. Do not collect third-party articles,
 images, contact details, body text, logos or claims of endorsement.
 
-The [adapter](../services/api/src/news-uk.ts) selects the first 100 results
+The [adapter](../services/api/src/news-uk.ts) reads up to three pages of 100 results
 for Pakistan across press releases, news stories and world news stories.
 It requires both a Pakistan or Pakistani mention and financial vocabulary
 in the title. Search timestamps may represent edits. Retain the first
@@ -53,17 +53,56 @@ not provide independent journalism, corporate disclosures or live PSX news.
 
 On 2026-12-28 a local Node smoke test with the [adapter](../services/api/src/news-world-bank.ts)
 accepted 20 records spanning 2022-06-07 through 2024-12-12. The observed
-response is stale for current news. Only the first 20 returned projects are
-requested. The first observed version per ID is retained. Classification
+response is stale for current news. Initial collection now reads up to three pages of 20 projects. The first observed version per ID is retained. Classification
 uses title keywords alone to avoid counting the attribution as banking
 evidence. Titles outside the small vocabulary remain uncategorized.
 The catalog provides no verified request quota or availability guarantee.
-Each poll requests one bounded page with a 10-second timeout, a 512 KiB
-decoded size limit and no redirects or automatic retry. Invalid batches,
+Each public source has a 20-second timeout, a 512 KiB decoded limit per page and no redirects or automatic retry. Invalid batches,
 network failures and HTTP throttling record a failed run. Prior accepted
 rows remain available. Never fill gaps with fixtures.
 
+## Pakistan coverage in M5
+
+The [BIS RSS directory](https://www.bis.org/rss) publishes a
+[central bank speech feed](https://www.bis.org/doclist/cbspeeches.rss).
+Under the [BIS terms](https://www.bis.org/about/terms-conditions) this private
+academic reader keeps only the linked title, attributed publication metadata
+and an original source note. The description must explicitly mention the
+State Bank of Pakistan. BIS publication time is distinct from delivery.
+Do not infer a rate change from a speech. No full text or attachments.
+
+[The curated catalog](../services/api/src/news-pakistan.ts) contains original
+factual notes with source URLs from issuers, the Competition Commission,
+Press Information Department and SBP. Document and decision dates remain
+distinct from publication. These are manually reviewed references. Replaying
+the catalog never scrapes the linked pages or discovers new filings.
+The [PSO copyright notice](https://www.psopk.com/en/copyright) is one
+reason to exclude copied publisher text. No PSX announcements are used.
+
+The development collector runs at startup and every 15 minutes. Admin
+requests use the same bounded adapters. Pagination stops after a page with
+an already annotated external ID or at the three-page cap. This favors
+recent entries and can miss late edits or older records. No full archive
+coverage is claimed. HTTP 429 or 503 triggers a process-local cooldown of
+at least a minute honoring Retry-After. Existing observations survive failure.
+
+The M5 routes read separate immutable annotations. M4 and M6 retain their
+existing source restrictions. Rule categories include Unknown and do not
+estimate probabilities. Sector links come from the issuer directory.
+Duplicate IDs are suppressed. Canonical URLs remain unique. Cross-source
+matches require consistent issuers, numeric evidence, direction and category,
+dates within 48 hours and high title overlap. The M5 view groups similar
+reports without erasing source records. See [blind evaluation](NEWS_EVALUATION.md).
+Do not infer precision or recall from replay counts.
+
 ## Other candidates
+
+- [NewsAPI Developer](https://newsapi.org/pricing) has a delayed development
+  tier. It requires registration and does not independently establish publisher
+  storage and demonstration rights. No key is needed for the current sources.
+- [Dawn terms](https://www.dawn.com/terms/) require further clarification for
+  collecting and sharing publisher content in a university demonstration.
+
 
 - [GDELT](https://gdeltproject.org/about.html) provides free datasets with
   attribution. [DOC](https://gdeltproject.org/data.html) discovery does not

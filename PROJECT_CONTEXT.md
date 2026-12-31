@@ -1,6 +1,32 @@
 # IIPA project context
 
-## M1-M3 acceptance, 2026-12-31
+## M5 financial news, 2026-12-31
+
+Resume in .tmp/integrated on feature/pakistan-financial-news based on
+draft PR #15 at d07555a. Compare d07555a..HEAD. The base CI passed.
+[Sources and restrictions](docs/NEWS_SOURCES.md) and
+[review protocol](docs/NEWS_EVALUATION.md) govern the public mode.
+The news adapters, M5-specific analysis, shared news contract, React
+metadata view and tests changed. No new M4 or M6 capability.
+
+Migration 017 was tested on fresh and repeat disposable migrations, then
+applied and replayed on the existing localhost app after a verified dump.
+Only SELECT and INSERT granted on news_annotations. No archive changes.
+Local authenticated Chrome verified all five issuer filters, metadata,
+manual replays and restart persistence. 91 distinct URLs included 60
+projects, 20 government updates, one BIS item and ten curated references.
+Eight issuer links came from the curated catalog. Replaying 39 inputs
+added zero records. No automated issuer feed or announcement approval.
+The startup and 15-minute timer passed controlled-clock checks.
+
+Typecheck, lint, build, 82 frontend, 61 API, 66 PostgreSQL, 13 Chrome
+and ten packaging checks passed. A reused probe DB failed a fixture count.
+Rerunning on a clean disposable DB succeeded. Keep live probes separate.
+Review 24 articles and 24 pairs independently before scoring. The local
+review folder is ignored. No metrics claimed. Check the latest PR CI and
+obtain independent review before any merge. No deployment.
+
+## Previous M1-M3 acceptance, 2026-12-31
 
 Resume in .tmp/integrated on feature/pkr-market-completion, stacked on
 PR #14 feature/free-pakistan-sources at ce9ed60. Compare ce9ed60..HEAD.

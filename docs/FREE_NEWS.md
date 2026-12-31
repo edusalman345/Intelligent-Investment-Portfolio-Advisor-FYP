@@ -59,9 +59,9 @@ by the approved expiry. The local administrator endpoint uses the same
 restrictions as delayed data and an independent one-minute cache.
 Company announcements never enter the news or event tables automatically.
 
-The combined public news screen links to [October](https://www.sbp.org.pk/assets/documents/press-release/PR-26-Oct-2026-Eng.pdf)
+The M5 catalog now includes original factual references for [October](https://www.sbp.org.pk/assets/documents/press-release/PR-26-Oct-2026-Eng.pdf)
 and [December](https://www.sbp.org.pk/assets/documents/press-release/PR-14-December-2026.pdf)
-2026 policy releases and the two BIS speeches as curated references only.
+2026 policy releases. The two older BIS speech links remain curated. See [M5 sources](NEWS_SOURCES.md) for the separate RSS feed.
 The new source date filter uses attributed World Bank approval dates and
 GOV.UK public update times from the adapters. An unknown publication date
 stays unknown. The bounded public adapters poll at startup and every 15

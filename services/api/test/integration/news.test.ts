@@ -105,6 +105,18 @@ test('real and fixture news are isolated across source switches and retries', as
   const combined = await readNewsFeed(pool);
   assert.equal(combined.synthetic, false);
   assert.deepEqual(combined.groups.map(group => group.canonical.sourceId).sort(), ['gov-uk-pk','world-bank-pk']);
+  const enriched = await readNewsFeed(pool,true);
+  assert.equal(enriched.groups.filter(g=>g.canonical.sourceId==='pk-references').length,10);
+  assert.equal(enriched.groups.flatMap(g=>g.canonical.assetIds).length,8);
+  const stock=enriched.groups.find(g=>g.canonical.assetIds.includes('HBL'))!.canonical;
+  assert.equal(stock.category,'Earnings and financial results');
+  assert.deepEqual(stock.sectors,['Banking']);
+  assert.ok(stock.processedAt);
+  assert.equal(stock.processingStatus,'Processed');
+  assert.equal(stock.publishedAt,null);
+  assert.equal(enriched.sources.find(s=>s.id==='bis-sbp')?.health,'unavailable');
+  assert.equal(enriched.groups.find(g=>g.canonical.sourceId==='gov-uk-pk')?.canonical.sourceDate,'2023-01-01');
+  assert.equal((await pool.query("SELECT count(*)::int AS count FROM news_articles WHERE source_id='pk-references'")).rows[0].count,10);
   const announcements = await pool.query("SELECT record FROM detected_events WHERE article_id LIKE 'uk-%'");
   assert.equal(announcements.rowCount, 1);
   assert.equal(announcements.rows[0].record.occurredAt, null);

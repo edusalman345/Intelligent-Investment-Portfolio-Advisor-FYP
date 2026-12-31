@@ -29,6 +29,6 @@ export function projectReports(payload: unknown, now: Date) {
   });
 }
 
-export function readWorldBank(signal: AbortSignal) {
-  return readPublicNews('world-bank-pk', signal, projectReports);
+export function readWorldBank(signal: AbortSignal, known?:ReadonlySet<string>) {
+  return readPublicNews('world-bank-pk', signal, projectReports, known);
 }

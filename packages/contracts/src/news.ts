@@ -12,6 +12,10 @@ export interface NewsSource {
 }
 
 export interface NewsArticle {
+  readonly sourceDate?: string | null;
+  readonly sectors?: readonly string[];
+  readonly processedAt?: string | null;
+  readonly processingStatus?: 'Processed' | 'Pending';
   readonly id: string;
   readonly title: string;
   readonly summary: string;
