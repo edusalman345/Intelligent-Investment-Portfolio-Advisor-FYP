@@ -3,6 +3,7 @@ import { readFreeMarket } from './psx-free.js';
 import { localReader } from './psx-archive.js';
 import { scheduleNews } from './news-schedule.js';
 import { refreshHeadlines } from './sentiment.js';
+import { issuerIndex } from './issuer-discovery.js';
 import { collectTimes } from './publication-times.js';
 import { collectNews,readNewsFeed,newsProvenance } from './news.js';
 import { refreshEvents } from './events.js';
@@ -21,6 +22,7 @@ const collector = collectionEnabled ? await scheduleNews(async ()=>{
   await refreshHeadlines(pool);
   await refreshEvents(pool);
   if(config.nodeEnv==='development' && newsProvenance()==='pakistan-public'){
+    void issuerIndex.refresh();
     void readNewsFeed(pool,true).then(collectTimes).catch(()=>process.stderr.write('Publication history unavailable.\n'));
   }
 }) : undefined;
