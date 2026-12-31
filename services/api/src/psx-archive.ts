@@ -6,7 +6,9 @@ import type { AppConfig } from './config.js';
 import { requireAdmin } from './auth-context.js';
 import { HttpError, parse } from './errors.js';
 
-const selection = z.strictObject({ asset: z.uuid().optional() });
+const day = z.iso.date().refine(value => value >= '0001-01-01');
+const selection = z.strictObject({ asset: z.uuid().optional(), from: day.optional(), to: day.optional() })
+  .refine(({from,to}) => !from || !to || from <= to, 'The start must not follow the end.');
 
 export function localReader(config: AppConfig, env = process.env) {
   if (!env.PSX_READER_DATABASE) return;
@@ -26,7 +28,7 @@ export function localReader(config: AppConfig, env = process.env) {
   }) };
 }
 
-export async function readArchive(pool: pg.Pool, asset?: string): Promise<PsxArchive> {
+export async function readArchive(pool: pg.Pool, asset?: string, from?: string, to?: string): Promise<PsxArchive> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY');
@@ -40,11 +42,13 @@ export async function readArchive(pool: pg.Pool, asset?: string): Promise<PsxArc
         SELECT to_char(trading_date,'YYYY-MM-DD') AS date,close::text,volume::text
         FROM psx_private.extended_archive
         WHERE asset_id=coalesce($1::uuid,(SELECT id FROM catalog ORDER BY symbol,id LIMIT 1))
+          AND ($2::date IS NULL OR trading_date >= $2::date)
+          AND ($3::date IS NULL OR trading_date <= $3::date)
         ORDER BY trading_date DESC LIMIT 1500
       )
       SELECT coalesce((SELECT json_agg(c ORDER BY symbol,id) FROM catalog c),'[]') AS instruments,
              coalesce((SELECT json_agg(b ORDER BY date DESC) FROM bars b),'[]') AS observations
-    `, [asset ?? null]);
+    `, [asset ?? null, from ?? null, to ?? null]);
     await client.query('COMMIT');
     return result.rows[0]!;
   } finally {
@@ -56,13 +60,13 @@ export function archiveRouter(reader: ReturnType<typeof localReader>) {
   const router = Router();
   router.get('/market/psx-history', requireAdmin, async (req,res) => {
     res.set('Cache-Control','private, no-store');
-    const { asset } = parse(selection, req.query);
+    const { asset, from, to } = parse(selection, req.query);
     if (!reader || req.auth?.user.id !== reader.account) {
       res.json({data:null});
       return;
     }
     try {
-      res.json({data:await readArchive(reader.pool, asset)});
+      res.json({data:await readArchive(reader.pool, asset, from, to)});
     } catch {
       throw new HttpError(503,'HISTORY_UNAVAILABLE','Historical observations are unavailable.');
     }

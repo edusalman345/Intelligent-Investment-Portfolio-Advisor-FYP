@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArcElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
 import { Doughnut, Line } from 'react-chartjs-2';
 import type { PriceBar, Valuation } from '@ifms/contracts';
@@ -49,4 +50,36 @@ export function AllocationChart({ valuation }: { valuation: Valuation }) {
   if (Number(valuation.cashValue) > 0) entries.push({ label: 'Cash', value: valuation.cashValue });
   if (!entries.length) return <p className="muted chart-empty">Allocation appears after you add funded holdings.</p>;
   return <AllocationValueChart entries={entries} currency={valuation.baseCurrency} label="Portfolio allocation by market value"/>;
+}
+
+export function ArchiveChart({ observations, equity, symbol }: {
+  observations: import('@ifms/contracts').PsxArchive['observations']; equity:boolean; symbol:string;
+}) {
+  // Keep calendar dates as strings. Missing volume stays null and breaks the line.
+  const rows = [...observations].reverse();
+  const close = equity ? 'Close in PKR' : 'Close in points';
+  const volume = 'Volume in shares';
+  const [metric,select] = useState<'close'|'volume'>('close');
+  const available = equity && rows.some(row => row.volume !== null);
+  const field = available ? metric : 'close';
+  const label = field === 'close' ? close : volume;
+  return <>
+    <div className="form-actions">
+      <strong>{label}</strong>
+      {available && <button type="button" className="inline-button"
+        onClick={()=>select(field === 'close' ? 'volume' : 'close')}>{field === 'close' ? 'Show share volume' : 'Show closing prices'}</button>}
+    </div>
+    <div className="price-chart"><Line role="img" aria-label={symbol+' historical '+label} data={{
+      labels:rows.map(row=>row.date),
+      datasets:[{label, data:rows.map(row=>row[field] === null ? null : Number(row[field])),
+        borderColor:'#177b69',backgroundColor:'#177b6912',pointRadius:rows.length < 20 ? 3 : 0,
+        pointHoverRadius:5,borderWidth:2,fill:true,spanGaps:false}],
+    }} options={{
+      animation:false,responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:item=>label+' '+rows[item.dataIndex]?.[field]}}},
+      scales:{x:{grid:{display:false},ticks:{maxTicksLimit:4,maxRotation:0}},
+        y:{position:'right',grid:{color:'#eef1eb'},ticks:{maxTicksLimit:5}}},
+    }}/></div>
+  </>;
 }

@@ -15,7 +15,7 @@ type Readers = {
 const query = z.strictObject({ since:z.iso.date().optional() });
 
 // A workbook grant never enables a third-party feed. Each permission has its own cutoff.
-function permitted(until?: string) {
+export function permitted(until?: string) {
   return !!until && z.iso.datetime({offset:true}).safeParse(until).success && Date.parse(until) > Date.now();
 }
 

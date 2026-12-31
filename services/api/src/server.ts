@@ -1,3 +1,5 @@
+import { permitted } from './local-sources.js';
+import { readFreeMarket } from './psx-free.js';
 import { localReader } from './psx-archive.js';
 import { collectNews } from './news.js';
 import { refreshEvents } from './events.js';
@@ -23,7 +25,16 @@ const collectionEnabled = config.nodeEnv === 'development' || config.nodeEnv ===
 if (collectionEnabled) await poll();
 const timer = collectionEnabled ? setInterval(poll, 15 * 60_000) : undefined;
 timer?.unref();
+// Same local-reader restrictions and single-flight cache as manual requests.
+function updateMarket() {
+  if (reader && config.nodeEnv === 'development' && permitted(process.env.IIPA_DELAYED_UNTIL)) {
+    void readFreeMarket().catch(()=>process.stderr.write('Delayed market collection unavailable.\n'));
+  }
+}
+updateMarket();
+const marketTimer = reader && config.nodeEnv === 'development' ? setInterval(updateMarket,25_000) : undefined;
+marketTimer?.unref();
 server.listen(config.port,config.host,()=>process.stdout.write(`IIPA API listening on ${config.host}:${config.port}\n`));
 server.on('error',()=> {process.stderr.write('API could not start. Check the configured host and port.\n');process.exitCode=1;});
-async function close() { clearInterval(timer); server.close(); await running; await reader?.pool.end(); await pool.end(); }
+async function close() { clearInterval(marketTimer); clearInterval(timer); server.close(); await running; await reader?.pool.end(); await pool.end(); }
 process.once('SIGINT',()=>void close()); process.once('SIGTERM',()=>void close());

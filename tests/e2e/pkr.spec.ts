@@ -18,6 +18,7 @@ test('investor can record and reverse a manual PKR purchase in a separate ledger
   await page.getByRole('button',{name:'Reverse buy transaction'}).click();
   await page.getByRole('button',{name:'Reverse transaction',exact:true}).click();
   await expect(page.getByRole('button',{name:'Reverse buy transaction'})).toHaveCount(0);
-  await page.goto('/portfolios');
+  await page.getByRole('link',{name:'Portfolios',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'A home for your investments.'})).toBeVisible();
   await expect(page.getByText('PKR ledger test')).toHaveCount(0);
 });

@@ -14,7 +14,15 @@ one-minute application caching and named-user classroom display via PSX Lens.
 Check announcements separately. Existing workbook permission does not extend
 to this feed. Keep IIPA_DELAYED_UNTIL unset until approval. Once granted,
 use a server-side ISO timestamp with explicit timezone at or before its expiry.
-Do not enable valuation, trading, public distribution or ML with this adapter.
+For this private academic demonstration only, the owner also confirmed
+delayed equity valuation and unrealized P/L. Set IIPA_PKR_VALUATION_UNTIL
+in the API process to the approved ISO cutoff. Both deadlines must be
+current. The named local administrator must own the portfolio. The server
+excludes stale or missing equity quotes, reports partial values and omits
+aggregate return when incomplete. Percentages use the remaining cost of
+open positions, including purchase fees. Cash stays separate. Transaction
+snapshots never receive the feed. No new price storage, announcements,
+trading, redistribution or ML use is authorized.
 
 ## Developer validation
 
@@ -32,7 +40,11 @@ The authenticated local market read uses five quote requests, one unadjusted
 price batch and one indices request. Call the market route with an inclusive
 since date within 30 Pakistan calendar days to read a rolling delta.
 The default is seven calendar days. One in-memory batch serves all such
-filters for 60 seconds. There is no scheduled persistent backfill. Validate
+filters for at most 60 seconds. The development reader polls every 25 seconds
+while display permission remains valid. Incremental requests overlap the last
+common equity session, refresh the full window after 30 seconds and respect
+Retry-After. Duplicate dates are replaced. Failed quotes remain explicitly
+stale until their original expiry. There is no persistent backfill. Validate
 freshness from the source times, never the local request time. A missing
 history means unavailable data or no eligible sessions. No fixture fallback.
 Run node --import tsx --test services/api/test/psx-free.test.ts for isolated
