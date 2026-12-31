@@ -85,6 +85,16 @@ export function NewsOperations({ adapter }: { adapter: NewsAdapter }) {
         <FinancialMetric label="Ready sources" value={String(data.sources.filter(source => source.health === 'ready').length)}/>
         <FinancialMetric label="Recorded collection runs" value={String(data.runs.length)}/>
       </div>
+      {data.discovery && <Panel title="Issuer discovery" subtitle="SYS | Systems Limited newsroom">
+        <p>Official sitemap links for review. First seen means discovery during this server session.
+          These links have no verified publication time and are excluded from analysis.</p>
+        {data.discovery.unavailable && <Notice>Index unavailable. Any remaining links are from an earlier check.</Notice>}
+        {data.discovery.checkedAt && <p>Last successful check <RunTime value={data.discovery.checkedAt}/></p>}
+        <ul>{data.discovery.links.map(item=><li key={item.url}>
+          <a className="text-link" href={item.url} target="_blank" rel="noopener noreferrer">{item.url.split('/').at(-1)?.replaceAll('-',' ')}</a>
+          {' | First seen '}<RunTime value={item.firstSeen}/>
+        </li>)}</ul>
+      </Panel>}
       <Panel title="News sources" subtitle={'Current availability of configured feeds'}>
         <div className="news-operations-section">
           {data.sources.length ? <ul className="news-operations-sources">

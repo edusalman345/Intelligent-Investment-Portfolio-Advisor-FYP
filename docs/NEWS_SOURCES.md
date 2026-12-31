@@ -120,3 +120,25 @@ Do not infer precision or recall from replay counts.
 - [SBP](https://www.sbp.org.pk/) is relevant for monetary policy. Reuse
   terms, automated access, rates and costs for a specific feed remain
   unverified. No scraping or full-text collection was enabled.
+
+## P1 issuer discovery
+
+The [Systems Limited sitemap](https://www.systemsltd.com/sitemap.xml) is
+listed in its [robots file](https://www.systemsltd.com/robots.txt).
+The development public-mode collector checks the fixed index at most
+hourly during scheduled collection. It filters official newsroom paths
+for the explicit issuer name and financial or corporate terms. Only the
+administrator operations view lists candidate links. Repeated links retain
+first discovery within the process. A failed refresh preserves prior links,
+honors Retry-After and marks them unavailable. No story text, attachments
+or database records are collected from these links. Sitemap modification
+time cannot establish publication. These candidates never enter analysis.
+
+The focused check found no equivalent article inventory in the Pakistan
+State Oil or Lucky Cement sitemaps. HBL discovery did not resolve and
+OGDCL crawler restrictions were respected. Business Recorder returned 403.
+The GDELT company query failed. No alternate access path, paid service or
+PSX announcement route was enabled. The coverage gate still requires all
+canonical records dated and 15 consecutive verified complete Pakistan days
+across the enabled source set, with prior activity. A sparse sample cannot
+be converted into a zero-filled daily series.

@@ -1,3 +1,4 @@
+import { issuerIndex } from './issuer-discovery.js';
 import { financialCategory, issuerLinks, sameStory } from './news-analysis.js';
 import { readSbpSpeeches } from './news-free-sbp.js';
 import { randomUUID } from 'node:crypto';
@@ -174,7 +175,10 @@ export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Pro
     const result = await pool.query<NewsCollectionRun>(`SELECT ${runColumns}
       FROM news_collection_runs WHERE source_id IN (SELECT id FROM news_sources WHERE provenance=ANY($1::text[]))
       ORDER BY started_at DESC, id LIMIT 100`, [allowedOrigins()]);
-    res.json({ data: { sources: await sources(pool), runs: result.rows } });
+    const discovery=process.env.NODE_ENV==='development' && newsProvenance()==='pakistan-public'
+      ? issuerIndex.read() : undefined;
+    res.set('Cache-Control','private, no-store');
+    res.json({ data: { sources: await sources(pool), runs: result.rows, discovery } });
   });
   router.get('/news/:id', requireAuth, async (req,res) => {
     const id = parse(z.string().regex(/^[a-z0-9-]{1,100}$/), req.params.id);

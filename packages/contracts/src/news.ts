@@ -57,7 +57,14 @@ export interface NewsCollectionRun {
   readonly message: string | null;
 }
 
+export interface IssuerDiscovery {
+  readonly checkedAt: string | null;
+  readonly unavailable: boolean;
+  readonly links: readonly {url:string; firstSeen:string}[];
+}
+
 export interface NewsOperations {
+  readonly discovery?:IssuerDiscovery;
   readonly sources: readonly NewsSource[];
   readonly runs: readonly NewsCollectionRun[];
 }

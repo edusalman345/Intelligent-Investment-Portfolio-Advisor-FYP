@@ -1,6 +1,27 @@
 # IIPA project context
 
-## M4 and M6 localhost integration, 2026-12-31
+## P1 integrated acceptance, 2026-12-31
+
+Resume in .tmp/integrated on feature/p1-integrated-acceptance, stacked on
+draft #18 at 194d86c. Compare 194d86c..HEAD. Both base checks passed.
+[Acceptance matrix and demonstration](docs/P1_INTEGRATED.md) cover M1-M6.
+Changed the operations contract, admin news panel, scheduled discovery,
+issuer index tests and blind packet generator. No new schema, package,
+permission, training or archive change. Existing account read-only checks
+were separate from disposable financial writes. Restored the local app.
+
+Working revision passed npm run lint, typecheck, build, test (82 web and
+73 API), test:db (67) and targeted Chrome (13). Real Chrome verified
+seven instruments, five volume charts, historical and delayed data,
+issuer links, sentiment and event navigation. Test ledger and watchlist
+survived API restart. Valuation used a transient symbol and currency join
+between disposable holdings and eligible quotes. The live ledger was empty.
+Both scorers rejected blank inputs. Private .tmp/P1-Independent-Review
+has reviewer copies, references and adjudication forms. No human metrics.
+Next verify draft head CI and reviews, collect independent labels and seek
+complete licensed history. Six features remain partial. No merge or deploy.
+
+## Previous M4 and M6 localhost integration, 2026-12-31
 
 Resume in .tmp/integrated on feature/financial-event-intelligence, based on
 draft #17 at a8acfb0. Compare a8acfb0..HEAD. Both base checks passed.
