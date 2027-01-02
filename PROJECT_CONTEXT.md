@@ -1,5 +1,20 @@
 # IIPA project context
 
+## P1 owner review, 2027-01-02
+
+docs/p1-owner-review on PR #22. Compare 57a5952..HEAD. Start with the
+[owner guide](docs/qa/P1_OWNER_TESTING_GUIDE.md) and [blank checklist](docs/qa/P1_OWNER_FEATURE_CHECKLIST.md).
+[Traceability](docs/qa/P1_DOCUMENTATION_TRACEABILITY.md), [UI audit](docs/qa/P1_UI_UX_AUDIT.md)
+and [issue register](docs/qa/P1_OWNER_ISSUE_REGISTER.md) cover M1 through M6.
+Documentation only. The local runtime includes pre-existing unstaged event,
+ledger and browser QA work outside this PR. Genuine localhost:5173 is for
+authorized viewing. Use 127.0.0.1:55174 for writes on a separate disposable
+database with test identities, fixtures and synthetic training. Local access
+notes are ignored. Both sites and API health returned 200. Chrome checks
+covered 26 states at four widths, practice reset and the worked USD ledger.
+No changes to existing databases or UI. Owner verdicts pending. Record issues
+before any fixes or further development. No release authorized.
+
 ## P1 functional acceptance, 2027-01-02
 
 feature/p1-functional-acceptance stacked on PR #21 at fcd59bc.
