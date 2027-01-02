@@ -46,11 +46,14 @@ Only validated, deduplicated results enter analysis. Provider truncation,
 unstable pages and quota exhaustion can leave gaps. Fixed search filters
 also miss unindexed stories. A search with no hits cannot establish a zero
 publication count. No automatic completeness attestation is available.
-The existing news-activity gate still requires 15 independently verified
+The full-calendar activity gate still requires 15 independently verified
 consecutive complete PKT days. Headline events indicate reporting only.
 No market impact or accuracy claims.
 
-## Acceptance at implementation
+[Updated functional acceptance](P1_FUNCTIONAL_ACCEPTANCE.md) covers observed
+publication dates and excludes partial search batches from the activity sample.
+
+## Historical acceptance at PR #21
 
 On January 2, 2027 the Free configuration was accepted. The dashboard
 plan itself was not inspected. An initial Pakistan-publisher-only title

@@ -58,8 +58,20 @@ test('local model review requires the authorized account, CSRF, unchanged covera
   await writeFile(join(dir,run+'.json'),'{}');
   await get().expect(503);
   t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:502}));
+  const previous=(await readNewsFeed(pool,true)).groups.map(g=>g.canonical);
   await collectNews(pool);
-  const expected=(await readNewsFeed(pool,true)).groups.length;
+  const snapshot=await readNewsFeed(pool,true);
+  const expected=snapshot.groups.length;
+  const categories=snapshot.groups.map(g=>[g.canonical.id,g.canonical.category,g.canonical.categoryMethod]);
+  const dividends=snapshot.groups.map(g=>g.canonical).filter(a=>a.category==='Dividends'&&a.sourceId==='pk-references');
+  assert.ok(dividends.length>=2);
+  for(const a of dividends){
+    const saved=previous.find(row=>row.id===a.id);
+    assert.equal(a.categoryMethod,saved?.categoryMethod??'Financial title rules v2');
+  }
+  await collectNews(pool);
+  const replay=await readNewsFeed(pool,true);
+  assert.deepEqual(replay.groups.map(g=>[g.canonical.id,g.canonical.category,g.canonical.categoryMethod]),categories);
   assert.ok(expected>=10);
   const before=await request(app).get('/api/v1/intelligence/sentiment').set('Cookie',cookie).expect(200);
   let count=0;
@@ -74,6 +86,8 @@ test('local model review requires the authorized account, CSRF, unchanged covera
   await request(app).get('/api/v1/intelligence/news-activity').expect(401);
   const activity=await request(app).get('/api/v1/intelligence/news-activity').set('Cookie',cookie).expect(200);
   assert.equal(activity.body.data.evidence,null);
+  assert.equal(activity.body.data.sample.scopes.length,6);
+  assert.equal(activity.body.data.sample.scopes[0].evidence,null);
   await refreshEvents(pool);
   await refreshEvents(pool);
   const graph=(await request(app).get('/api/v1/events').set('Cookie',cookie).expect(200)).body.data;

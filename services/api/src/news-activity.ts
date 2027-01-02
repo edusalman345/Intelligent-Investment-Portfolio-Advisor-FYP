@@ -1,4 +1,5 @@
-﻿import { z } from 'zod';
+﻿import { sameStory } from './news-analysis.js';
+import { z } from 'zod';
 import type { NewsFeed, NewsActivityResult } from '@ifms/contracts';
 
 const day = 86_400_000;
@@ -93,4 +94,57 @@ export function newsActivity(feed:NewsFeed, coverage?:Coverage):NewsActivityResu
     direction:Math.abs(delta)<0.15 ? 'Stable' : delta>0 ? 'Increasing' : 'Decreasing',
   };
   return result;
+}
+
+// Conditional sample. A date enters only when at least one distinct story was
+// observed in that scope. No missing dates are filled. Keep the full-day
+// estimator above separate, including its operator-reviewed coverage gate.
+export function observedActivity(feed:NewsFeed, extra:readonly {
+  title:string;url:string;publishedAt:string;assetIds:readonly string[];
+}[], now=Date.now()):NonNullable<NewsActivityResult['sample']>{
+  const offset=5*3600000;
+  const end=Math.floor((now-12*3600000+offset)/day)*day-offset;
+  const sources=new Set<string>();
+  const rows:{title:string;url?:string;assetIds:string[];sourceDate:string}[]=[];
+  const allowed=new Set(feed.sources.map(s=>s.id));
+  const ids=new Set<string>();
+  const candidates=feed.groups.flatMap(({canonical:a})=>{
+    if(!allowed.has(a.sourceId)||ids.has(a.id)||!a.publishedAt||
+      !(Date.parse(a.publishedAt)<=Date.parse(a.discoveredAt)&&Date.parse(a.discoveredAt)<=Date.parse(a.ingestedAt)&&Date.parse(a.ingestedAt)<=now))return [];
+    ids.add(a.id);
+    return [{...a,publishedAt:a.publishedAt}];
+  });
+  for(const a of [...candidates,...extra.map(item=>({...item,sourceId:'gnews'}))]){
+    if(!iso.safeParse(a.publishedAt).success)continue;
+    const t=Date.parse(a.publishedAt);
+    if(t<now-30*day||t>=end)continue;
+    const row={...a,sourceDate:pkt(t)};
+    const duplicate=rows.find(r=>sameStory(r,row));
+    if(duplicate){
+      // Retain issuer evidence across alternate reports of one canonical URL.
+      duplicate.assetIds=[...new Set([...duplicate.assetIds,...row.assetIds])];
+      continue;
+    }
+    sources.add(a.sourceId);
+    rows.push({...row,assetIds:[...row.assetIds]});
+  }
+  const scopes=[{id:'',symbol:'All'},...feed.assets].map(({id,symbol})=>{
+    const counts=new Map<string,number>();
+    for(const row of rows)if(!id||row.assetIds.includes(id))
+      counts.set(row.sourceDate,(counts.get(row.sourceDate)??0)+1);
+    const days=[...counts].sort(([a],[b])=>a.localeCompare(b)).slice(-8).map(([date,count])=>({date,count}));
+    if(days.length<8)return {symbol,days,evidence:null};
+    const values=days.map(d=>d.count);
+    const middle=(v:number[])=>[...v].sort((a,b)=>a-b)[3]!;
+    const history=values.slice(0,7);
+    const baseline=middle(history);
+    const mad=middle(history.map(n=>Math.abs(n-baseline)));
+    const score=(values[7]!-baseline)/Math.max(1,1.4826*mad);
+    const prior=values.slice(0,4).reduce((a,b)=>a+b);
+    const recent=values.slice(4).reduce((a,b)=>a+b);
+    const change=(recent-prior)/prior;
+    const direction=Math.abs(change)<0.15?'Stable' as const:change>0?'Increasing' as const:'Decreasing' as const;
+    return {symbol,days,evidence:{median:baseline,mad,score,flagged:Math.abs(score)>=3,prior,recent,change,direction}};
+  });
+  return {version:'observed-counts-v1',searchStatus:null,cutoff:new Date(end).toISOString(),sources:[...sources],scopes};
 }

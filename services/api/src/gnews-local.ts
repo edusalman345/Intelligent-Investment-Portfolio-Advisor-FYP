@@ -14,7 +14,7 @@ export function gnewsView(){
   if(!provider)return null;
 
   const base=view && expires>Date.now()?view:{rows:[],observedDays:0};
-  return {...base,usage:provider.usage(),updated:view?.updated??null,status:running?'Collecting':provider.status};
+  return {...base,finished:!running&&provider.finished&&expires>Date.now(),usage:provider.usage(),updated:view?.updated??null,status:running?'Collecting':provider.status};
 }
 
 export async function analyze(data:ReturnType<GNews['snapshot']>,score=transientScores):Promise<GNewsView>{
@@ -42,7 +42,7 @@ export function refreshGNews(manual=false){
     const snap=client.snapshot();
     view=await analyze(snap);
     expires=Math.min(Date.now()+86400000,...snap.rows.map(a=>Date.parse(a.ingestedAt)+86400000));
-  }).catch(()=>{client.status='GNews analysis unavailable';}).finally(()=>{running=undefined;});
+  }).catch(()=>{client.finished=false;client.status='GNews analysis unavailable';}).finally(()=>{running=undefined;});
   return running;
 }
 

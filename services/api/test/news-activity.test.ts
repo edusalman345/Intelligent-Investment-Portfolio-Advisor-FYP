@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type {NewsFeed} from '@ifms/contracts';
 import {verifiedPublication} from '../src/publication-times.js';
-import {newsActivity,reviewedCoverage} from '../src/news-activity.js';
+import {newsActivity,reviewedCoverage,observedActivity} from '../src/news-activity.js';
 
 const dates=Array.from({length:15},(_,i)=>'2026-01-'+String(i+1).padStart(2,'0'));
 const coverage={cutoff:'2026-01-16T05:00:00Z',completeDaysBySource:new Map([['a',new Set(dates)]])};
@@ -60,4 +60,43 @@ test('government metadata requires exact identity and verified first publication
     assert.equal(verifiedPublication(a,{...item,...change}),null);
   }
   assert.equal(verifiedPublication({...a,url:'https://other.invalid'+base_path},item),null);
+});
+
+test('observed dates exclude gaps and duplicates and never imply complete days',()=>{
+  const now=Date.parse(coverage.cutoff);
+  const data=feed([1,1,0,1,1,1,1,1,4]);
+  const groups=data.groups.map(({canonical:a})=>({canonical:{...a,url:'https://example.org/'+a.id,title:'Report '+a.id},duplicates:[]}));
+  const result=observedActivity({...data,groups},[{...groups[0]!.canonical,publishedAt:dates[0]+'T01:00:00Z'}],now);
+  for(const s of result.scopes){
+    assert.deepEqual(s.days.map(d=>d.count),[1,1,1,1,1,1,1,4]);
+    assert.equal(s.days.some(d=>d.date===dates[2]),false);
+    assert.deepEqual(s.evidence,{median:1,mad:0,score:3,flagged:true,prior:4,recent:7,change:0.75,direction:'Increasing'});
+  }
+  assert.equal(newsActivity(data)?.evidence,null);
+});
+test('sample handles normal counts, decreasing activity, absent dates, open days and missing issuer history',()=>{
+  const now=Date.parse(coverage.cutoff);
+  const make=(counts:number[])=>{
+    const data=feed(counts);
+    return {...data,groups:data.groups.map(({canonical:a})=>({canonical:{...a,title:'Story '+a.id},duplicates:[]}))};
+  };
+  const get=(counts:number[])=>observedActivity(make(counts),[],now).scopes[0]!.evidence;
+  assert.equal(get([1,1,1,1,1,1,1]),null);
+  assert.equal(get([2,2,2,2,2,2,2,2])?.direction,'Stable');
+  assert.equal(get([2,2,2,2,2,2,2,2])?.flagged,false);
+  assert.equal(get([4,4,4,4,2,2,2,2])?.change,-.5);
+  assert.equal(get([4,4,4,4,2,2,2,2])?.direction,'Decreasing');
+  const a=make([1,1,1,1,1,1,1,1]);
+  const result=observedActivity({...a,assets:[{id:'B',symbol:'B',name:'Other'}]},[],now);
+  assert.equal(result.scopes[1]!.evidence,null);
+  assert.equal(observedActivity(a,[],Date.parse('2026-01-09T02:00:00Z')).scopes[0]!.evidence,null);
+});
+
+test('cross-source URL replay counts once and preserves verified issuer evidence',()=>{
+  const fixture=feed([1]);
+  const a={...fixture.groups[0]!.canonical,url:'https://example.org/1',assetIds:[]};
+  const result=observedActivity({...fixture,groups:[{canonical:a,duplicates:[]}]},[
+    {title:'Alternate title',url:a.url,assetIds:['A'],publishedAt:a.publishedAt!},
+  ],Date.parse(coverage.cutoff));
+  assert.deepEqual(result.scopes.map(s=>s.days.map(d=>d.count)),[[1],[1]]);
 });

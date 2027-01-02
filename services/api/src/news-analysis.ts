@@ -17,21 +17,33 @@ export function issuerLinks(title:string) {
 const rules = [
   ['Dividends',/\b(?:dividends?|payouts?)\b/i],
   ['Regulatory developments',/\b(?:regulator|regulations?|regulatory|antitrust|competition commission|merger clearance|SECP|enforcement|licen[cs]ing)\b/i],
-  ['Earnings and financial results',/\b(?:earnings|EPS|profits?|net income|quarterly results|financial results|revenue|losses)\b/i],
+  ['Earnings and financial results',/\b(?:earnings|EPS|profits?|net income|quarterly results|financial results|revenues?|net loss|losses)\b/i],
   ['Monetary policy',/\b(?:monetary policy|policy rate|interest rates?|MPC)\b/i],
   ['Corporate announcements',/\b(?:merger|acquisition|board of directors|board nomination|appoints?|partnership|supply agreement|buyback)\b/i],
   ['Commodity and sector developments',/\b(?:crude|fuel|oil prices?|wheat|commodity|cement prices?|agriculture|power|energy|electricity|solar|textiles?|banking|transport|irrigation|hydropower)\b/i],
-  ['Economic developments',/\b(?:trade|exports?|imports?|investment|inflation|GDP|JETCO|economic|economy|aid|finance|financing|development|loans?|funding|tax|budget|business|grants?)\b/i],
+  ['Economic developments',/\b(?:trade|exports?|imports?|investment|inflation|GDP|JETCO|economic|economy|financial aid|finance|financing|Pakistani rupee|exchange rates?|foreign exchange|KSE[- ]?100|loans?|funding|tax|budget|business|grants?)\b/i],
 ] as const;
 export function financialCategory(title:string) {
-  return rules.find(([,pattern])=>pattern.test(title))?.[0] ?? 'Unknown';
+  // An issuer name is not itself an economic development.
+  const subject=title.replace(/\boil (?:and|&) gas development company\b/gi,'OGDCL');
+  return rules.find(([,pattern])=>pattern.test(subject))?.[0] ?? 'Unknown';
 }
 type Story = {title:string;assetIds:readonly string[];sourceDate?:string|null;url?:string};
 export function sameStory(a:Story,b:Story) {
   if (a.url && a.url===b.url) return true;
   if (!a.sourceDate || !b.sourceDate || !(Math.abs(Date.parse(a.sourceDate)-Date.parse(b.sourceDate))<=172800000)) return false;
   if (a.assetIds.length!==b.assetIds.length || a.assetIds.some(id=>!b.assetIds.includes(id))) return false;
-  const fingerprint = (s:string)=>s.toLowerCase().match(/\d+(?:[.,]\d+)*%?|\b(?:no|not|denies|rejects|rises|falls|cuts|raises|loss|profit|decline|increase)\b/g)?.sort().join('|');
+  const normalized=(title:string)=>title.trim().toLowerCase().replace(/\s+/g,' ');
+  if(normalized(a.title) && normalized(a.title)===normalized(b.title))return true;
+  // Preserve units with each amount. Word overlap cannot establish that a
+  // proposal, cancellation or different reporting period is the same story.
+  const amount=/(?:\b(?:pkr|usd|eur|gbp|rs\.?)\s*|[$\u00a3\u20ac])?\d+(?:[.,]\d+)*(?:%|\s*(?:thousand|million|billion|trillion|crore|lakh|mn|bn|bps|basis points)\b)?/g;
+  const direction=/\b(?:no|not|denies|rejects|rises|falls|cuts|raises|loss|profit|decline|increase|up|down|higher|lower|grew|fell|rose)\b/g;
+  const status=/\b(?:may|might|could|would|expects?|expected|propos(?:es|ed|al)|plans?|cancel(?:s|led|ed)?|withdraws?|suspends?|interim|final|annual|quarterly)\b/g;
+  function fingerprint(title:string) {
+    const normalized=title.toLowerCase();
+    return [amount,direction,status].flatMap(pattern=>normalized.match(pattern)??[]).sort().join('|');
+  }
   if (fingerprint(a.title)!==fingerprint(b.title) || financialCategory(a.title)!==financialCategory(b.title)) return false;
   const words=(title:string)=>new Set((title.toLowerCase().match(/[a-z0-9]+/g)??[]).filter(w=>!['the','in','of','to','on','a','for','and'].includes(w)));
   const x=words(a.title),y=words(b.title);
