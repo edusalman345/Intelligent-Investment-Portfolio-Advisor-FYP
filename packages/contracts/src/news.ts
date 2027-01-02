@@ -68,3 +68,14 @@ export interface NewsOperations {
   readonly sources: readonly NewsSource[];
   readonly runs: readonly NewsCollectionRun[];
 }
+
+export interface GNewsView {
+  status:string;
+  updated:string|null;
+  usage:Record<'company'|'general'|'history'|'manual',number>;
+  observedDays:number;
+  rows:{
+    title:string;url:string;publisher:string;publishedAt:string;category:string;assetIds:readonly string[];
+    sentiment:string|null;events:{name:string;significance:number|null;related:number}[];
+  }[];
+}

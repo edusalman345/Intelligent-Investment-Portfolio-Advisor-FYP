@@ -72,13 +72,5 @@ set for any later revisions.
 
 Use https://gnews.io/register and https://gnews.io/student-education for
 non-commercial academic access. Confirm permitted use for the intended
-publisher metadata under https://gnews.io/terms. The optional local probe
-uses the search endpoint documented at https://gnews.io/docs/search-endpoint.
-Set GNEWS_API_KEY only in the local process. Running node tools/gnews-coverage.mjs
-is offline. Add --live for up to 90 requests and optionally --end YYYY-MM-DD
-for an exclusive Pakistan date within authorized history. Use an available
-quota and avoid overlapping runs. It checks English Pakistani-source title
-matches across 15 closed calendar days, at least a day behind now. It reports
-only metadata counts, stops on HTTP failures and never persists content.
-Neither complete pagination nor an empty search proves complete source
-capture. Validate coverage independently before admitting data to analytics.
+publisher metadata under https://gnews.io/terms. See [local GNews](GNEWS_LOCAL.md).
+The offline probe no longer makes independent billable requests.

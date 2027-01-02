@@ -1,3 +1,4 @@
+import { startGNews } from './gnews-local.js';
 import { permitted } from './local-sources.js';
 import { readFreeMarket } from './psx-free.js';
 import { localReader } from './psx-archive.js';
@@ -33,9 +34,10 @@ function updateMarket() {
   }
 }
 updateMarket();
+const newsTimer=startGNews(config);
 const marketTimer = reader && config.nodeEnv === 'development' ? setInterval(updateMarket,25_000) : undefined;
 marketTimer?.unref();
 server.listen(config.port,config.host,()=>process.stdout.write(`IIPA API listening on ${config.host}:${config.port}\n`));
 server.on('error',()=> {process.stderr.write('API could not start. Check the configured host and port.\n');process.exitCode=1;});
-async function close() { clearInterval(marketTimer); server.close(); await collector?.stop(); await reader?.pool.end(); await pool.end(); }
+async function close() { clearInterval(newsTimer); clearInterval(marketTimer); server.close(); await collector?.stop(); await reader?.pool.end(); await pool.end(); }
 process.once('SIGINT',()=>void close()); process.once('SIGTERM',()=>void close());
