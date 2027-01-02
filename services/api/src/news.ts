@@ -1,3 +1,4 @@
+import { gnewsView, refreshGNews } from './gnews-local.js';
 import { issuerIndex } from './issuer-discovery.js';
 import { financialCategory, issuerLinks, sameStory } from './news-analysis.js';
 import { readSbpSpeeches } from './news-free-sbp.js';
@@ -179,6 +180,12 @@ export function createNewsRouter(pool: Pool, refreshEvents?: (pool: Pool) => Pro
       ? issuerIndex.read() : undefined;
     res.set('Cache-Control','private, no-store');
     res.json({ data: { sources: await sources(pool), runs: result.rows, discovery } });
+  });
+  router.get('/news/gnews',requireAuth,(_req,res)=>{res.json({data:gnewsView()});});
+  router.post('/news/gnews',requireAdmin,requireCsrf,(_req,res)=>{
+    if(!gnewsView())throw new HttpError(503,'SOURCE_UNAVAILABLE','GNews disabled.');
+    void refreshGNews(true);
+    res.status(202).json({data:gnewsView()});
   });
   router.get('/news/:id', requireAuth, async (req,res) => {
     const id = parse(z.string().regex(/^[a-z0-9-]{1,100}$/), req.params.id);

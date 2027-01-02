@@ -37,7 +37,7 @@ const issuers: Record<string, RegExp> = {
   HBL: /\b(?:HBL|Habib Bank Limited)\b/i,
   LUCK: /\b(?:LUCK|Lucky Cement(?: Limited)?)\b/,
   SYS: /\b(?:SYS|Systems Limited)\b/,
-  OGDC: /\b(?:OGDC|Oil (?:and|&) Gas Development Company(?: Limited)?)\b/i,
+  OGDC: /\b(?:OGDCL?|Oil (?:and|&) Gas Development Company(?: Limited)?)\b/i,
 };
 
 function resolveEntities(text: string, field: 'title' | 'summary', base: number, assets: readonly NewsAsset[]) {
@@ -75,7 +75,7 @@ function resolveEntities(text: string, field: 'title' | 'summary', base: number,
   return { entities, mentions };
 }
 
-function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string | null, scoped: boolean, cutoff: string): EventSignificance {
+function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string | null, scoped: boolean, cutoff: string, headline=false): EventSignificance {
   // Source variants are repeated coverage, never independent confirmation.
   const points = rule.points + (scoped ? 15 : 0) + (quantified ? 10 : 0);
   const score = rule.labels.length && scoped ? points / 100 : null;
@@ -85,7 +85,7 @@ function assessment(rule: Rule, evidence: EventEvidenceRef[], quantified: string
     version: 'general-1', assessedAt: cutoff,
     note: 'Rule weights use the reported category, scope and presence of a measured change. No independent market confirmation.',
     factors: [
-      { name: 'Source quality', assessment: rule.topic === 'Public announcement' ? 'GOV.UK announcement metadata. IIPA generated the summary.' : rule.topic === 'Project approval' ? 'World Bank project record. IIPA generated the summary.' : 'Synthetic article. Source reliability is unverified.', evidence },
+      { name: 'Source quality', assessment: headline ? 'Publisher headline via GNews. Unconfirmed.' : rule.topic === 'Public announcement' ? 'GOV.UK announcement metadata. IIPA generated the summary.' : rule.topic === 'Project approval' ? 'World Bank project record. IIPA generated the summary.' : 'Synthetic article. Source reliability is unverified.', evidence },
       { name: 'Corroboration', assessment: null, evidence: [] },
       { name: 'Event category', assessment: rule.topic + ' (+' + rule.points + ' points)', evidence },
       { name: 'Magnitude', assessment: quantified ? quantified + ' (+10 points)' : null, evidence: quantified ? evidence : [] },
@@ -110,7 +110,7 @@ function available(article: NewsArticle, cutoff: number) {
 export function detectEvents(feed: NewsFeed, cutoff: string, scores?: ReadonlyMap<string, HeadlineScore>) {
   const real = feed.synthetic === false;
   if (feed.synthetic !== true && !(real && feed.groups.every(({ canonical, duplicates }) =>
-    [canonical,...duplicates].every(article => ['world-bank-pk','gov-uk-pk','pk-references','bis-sbp'].includes(article.sourceId))))) {
+    [canonical,...duplicates].every(article => ['world-bank-pk','gov-uk-pk','pk-references','bis-sbp','gnews'].includes(article.sourceId))))) {
     throw new Error('Unsupported event provenance.');
   }
   const records: { event: DetectedEvent; entities: EventEntity[]; articleId: string }[] = [];
@@ -127,10 +127,13 @@ export function detectEvents(feed: NewsFeed, cutoff: string, scores?: ReadonlyMa
     for (const field of ['summary', 'title'] as const) {
       for (const sentence of article[field].matchAll(/(?:[^.!?;]|\.(?=\d))+[.!?;]?/g)) {
         const text = sentence[0];
-        if (real && field !== 'summary') continue;
+        const headline = real && article.sourceId === 'gnews';
+        if (real && field !== (headline ? 'title' : 'summary')) continue;
+        if (headline && (/\b(?:propos\w*|consider\w*|seek\w*|will|denies|predict\w*|reject\w*)\b|\?/i.test(article.title) || uncertain.test(article.title))) continue;
         if (article.sourceId === 'world-bank-pk' && !occurrenceDate(text, cutoff)) continue;
         if (!assertion.test(text) || uncertain.test(text) || text.endsWith('?')) continue;
-        const { entities, mentions } = resolveEntities(text, field, sentence.index, feed.assets);
+        const { entities, mentions } = resolveEntities(text, field, sentence.index,
+          headline ? feed.assets.filter(a=>article.assetIds.includes(a.id)) : feed.assets);
         const scoped = entities.some(entity => entity.status === 'resolved' && entity.kind !== 'Sector');
         for (const rule of rules) {
           if ((article.sourceId === 'world-bank-pk') !== (rule.topic === 'Project approval')) continue;
@@ -148,15 +151,16 @@ export function detectEvents(feed: NewsFeed, cutoff: string, scores?: ReadonlyMa
           const identified = scoped && rule.labels.length > 0;
           const labels: EventType[] = rule.topic === 'Project approval' && real
             ? [...rule.labels,'Economic developments'] : rule.labels;
-          const significance = assessment(rule, evidence, quantified, scoped, cutoff);
+          const significance = assessment(rule, evidence, quantified, scoped, cutoff, headline);
           records.push({
             articleId: article.id, entities,
             event: {
               id: article.id + '-' + rule.topic.toLowerCase().replaceAll(' ', '-'),
               title: rule.topic + ' - ' + article.title, summary: text.trim(),
-              occurredAt: article.sourceId === 'gov-uk-pk' ? null : occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
+              occurredAt: headline || article.sourceId === 'gov-uk-pk' ? null : occurrenceDate(text, cutoff), detectedAt: cutoff, confidence,
               status: identified ? 'identified' : 'insufficient',
               statusNote: !identified ? 'Insufficient evidence to resolve the subject or assign a supported event type.'
+                : headline ? 'Headline claim only. No independent confirmation or causal attribution.'
                 : article.sourceId === 'gov-uk-pk' ? 'Confirms government reporting only. An opinion, proposal or forecast in the headline does not establish a completed action.'
                 : null,
               classifications: labels.map(label => ({ label, confidence, method: 'Assertion and trigger rules', version: detectorVersion })),

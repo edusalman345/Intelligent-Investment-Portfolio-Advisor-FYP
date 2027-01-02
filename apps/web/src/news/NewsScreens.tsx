@@ -1,3 +1,4 @@
+import { GNewsPanel } from './GNewsPanel';
 import { useCallback } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { EvidenceList, FilterBar, PageLayout, ResourceState } from '../foundation/Primitives';
@@ -119,7 +120,7 @@ export function NewsFeedPage({ adapter, showOperations }: { adapter: NewsAdapter
     action={<div className="news-page-actions">{data && <Badge>{feedLabel(data)}</Badge>}{showOperations && <Link className="button button-secondary" to="/news/operations">News operations</Link>}</div>}>
     {loading ? <ResourceState kind="loading" message="Loading news"/>
       : error ? <ResourceState kind="error" message={error} onRetry={refresh}/>
-      : data ? <NewsFeedContent feed={data}/> : <ResourceState kind="empty" message="No news stories are available."/>}
+      : data ? <>{data.synthetic===false && <GNewsPanel operator={showOperations}/>}<NewsFeedContent feed={data}/></> : <ResourceState kind="empty" message="No news stories are available."/>}
   </PageLayout>;
 }
 

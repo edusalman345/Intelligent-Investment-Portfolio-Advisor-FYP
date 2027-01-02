@@ -127,3 +127,18 @@ export function createSentimentRouter(pool:Pool) {
   });
   return router;
 }
+
+// Keep third-party headline inference separate from persistent approved sources.
+export async function transientScores(items:readonly {id:string;title:string}[]) {
+  const results=new Map<string,import('./events-public.js').HeadlineScore>();
+  const model=configured();
+  if (!model) return results;
+  for(let offset=0;offset<items.length;offset+=50) {
+    const batch=items.slice(offset,offset+50);
+    const predictions=await infer(batch.map(a=>a.title),model);
+    predictions.forEach((p,i)=>{
+      if(p)results.set(batch[i]!.id,{...p,model:version,classifiedAt:new Date().toISOString()});
+    });
+  }
+  return results;
+}

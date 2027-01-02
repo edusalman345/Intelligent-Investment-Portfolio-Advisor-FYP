@@ -1,5 +1,20 @@
 # IIPA project context
 
+## Local GNews integration, 2027-01-02
+
+feature/gnews-local based on PR #20 d18d59e. Compare d18d59e..HEAD.
+[Setup and limits](docs/GNEWS_LOCAL.md). Added optional delayed search,
+private accounting, transient headline inference and authenticated News
+panel. No migrations or persistent third-party content. No live credentials
+available at verification. Confirm private setup and dashboard usage before
+claiming coverage. No human labels or acceptance upgrades.
+Local working tree including separate QA edits passed 82 web, 80 API,
+5 targeted disposable PostgreSQL and 12 Chrome tests, build, typecheck,
+lint after obsolete globals cleanup, npm audit. GNews responses simulated.
+Separate QA changes remain unstaged including unrelated event matching
+hunks. Preserve them. No merge or release.
+
+
 ## P1 independent evaluation, 2027-01-01
 
 Resume in .tmp/integrated on feature/p1-evaluation-packets stacked on
