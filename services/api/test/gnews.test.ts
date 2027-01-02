@@ -8,7 +8,7 @@ import { analyze } from '../src/gnews-local.js';
 
 const now=Date.UTC(2026,10,20);
 const titles=['OGDCL reports profit','Pakistan State Oil declares dividend','Lucky Cement reports earnings',
-  'Habib Bank Limited reports revenue','Systems Limited declares dividend','Pakistan economy'];
+  'Habib Bank Limited reports revenue','Systems Limited declares dividend in Pakistan','Pakistan economy'];
 const article=(id:number)=>({title:titles[id%6],publishedAt:new Date(now-86400000).toISOString(),
   url:'https://example.org/story/'+id,source:{name:'Fixture'}});
 const response=(rows:unknown[],total=rows.length)=>({totalArticles:total,articles:rows});
@@ -37,7 +37,7 @@ test('reject unzoned, invalid, out-of-window and unsafe publisher metadata',()=>
   for(const override of [{publishedAt:'2026-11-19'},{publishedAt:'2026-11-31T00:00:00Z'},
     {publishedAt:new Date(now+1).toISOString()},{url:'javascript:void(0)'},{url:'https://user@example.com/'}])
     assert.throws(()=>normalize(response([{...article(0),...override}]),now-86400000,now,now));
-  for(const title of ['Good LUCK','SYS upgrade','HBL PSL results','PSO volunteers'])
+  for(const title of ['Good LUCK','SYS upgrade','HBL PSL results','PSO volunteers','Systems Limited reports earnings in Canada','HBL shares rise in Europe'])
     assert.deepEqual(normalize(response([{...article(0),title}]),0,now,now).rows[0]?.assetIds,[]);
 });
 
@@ -93,4 +93,21 @@ test('failed transport and malformed or repeated pages cannot certify coverage',
   assert.match(broken.status,/unavailable/);
   assert.equal(broken.snapshot().usage.company,6);
   db.close();
+});
+
+test('excerpt-only issuer evidence is discarded after linking and cannot create a confirmed event',async()=>{
+  const {rows}=normalize(response([
+    {...article(1),title:'Government discusses energy security',description:'Pakistan State Oil reports profit'},
+    {...article(2),title:'Lucky Cement may declare a dividend in Pakistan'},
+    {...article(3),title:'Habib Bank Limited declares dividend'},
+    {...article(4),title:'Systems Limited reports profit in Pakistan'},
+  ]),now-86400000,now,now);
+  assert.deepEqual(rows[0]?.assetIds,['PSO']);
+  assert.ok(!JSON.stringify(rows).includes('Pakistan State Oil reports profit'));
+  const data=await analyze({rows,status:'Partial',updated:null,usage:{company:1,manual:0,general:0,history:0}},
+    async items=>new Map(items.map(a=>[a.id,{model:'fpb-v1',score:.9,label:'positive',classifiedAt:new Date().toISOString()}])));
+  assert.equal(data.rows[0]?.events.length,0);
+  assert.equal(data.rows[1]?.events.length,0);
+  assert.equal(data.rows[2]?.events[0]?.significance,.55);
+  assert.equal(data.rows[3]?.events[0]?.related,0);
 });

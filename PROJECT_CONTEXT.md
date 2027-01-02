@@ -5,12 +5,13 @@
 feature/gnews-local based on PR #20 d18d59e. Compare d18d59e..HEAD.
 [Setup and limits](docs/GNEWS_LOCAL.md). Added optional delayed search,
 private accounting, transient headline inference and authenticated News
-panel. No migrations or persistent third-party content. No live credentials
-available at verification. Confirm private setup and dashboard usage before
-claiming coverage. No human labels or acceptance upgrades.
-Local working tree including separate QA edits passed 82 web, 80 API,
+panel. No migrations or persistent third-party content. Live GNews reads verified on localhost. PR #21.
+36 distinct articles on 19 observed dates, OGDC 6 and PSO 2. No verified
+matches for the other three or complete publication days. See setup link
+for verified limits and replay results. No human labels or acceptance upgrades.
+Local working tree including separate QA edits passed 82 web, 81 API,
 5 targeted disposable PostgreSQL and 12 Chrome tests, build, typecheck,
-lint after obsolete globals cleanup, npm audit. GNews responses simulated.
+lint after obsolete globals cleanup, npm audit. GNews fixtures plus separate authenticated live replay.
 Separate QA changes remain unstaged including unrelated event matching
 hunks. Preserve them. No merge or release.
 

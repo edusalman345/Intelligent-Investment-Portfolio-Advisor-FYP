@@ -30,7 +30,7 @@ A missing panel means the server has no enabled collector.
 Use the GNews dashboard to verify actual plan and account-wide usage.
 No other client should consume this account's quota.
 
-Search English Pakistani sources by title using the
+Search English titles and descriptions worldwide for Pakistan-specific matches using the
 [search API](https://docs.gnews.io/endpoints/search-endpoint). Each startup
 and four-hour cycle uses up to five company and one general first pages.
 Separate daily caps are 30 company, 10 general, 40 historical continuation
@@ -52,8 +52,17 @@ No market impact or accuracy claims.
 
 ## Acceptance at implementation
 
-Key absent at verification. No account-level confirmation, verified counts
-or complete days. All five equity searches and general search await a live
-run. No change to the [P1 baseline](P1_INTEGRATED.md). NEWS-01, NEWS-03,
+On January 2, 2027 the Free configuration was accepted. The dashboard
+plan itself was not inspected. An initial Pakistan-publisher-only title
+search was too narrow. A wider English search using title and description
+returned matches. Descriptions are discarded after association. Chrome
+verified five filters, 36 distinct links, 19 PKT dates, six OGDC and two
+PSO matches. The other three had no verified matches. These are textual
+mentions, not confirmed corporate actions. An administrator replay retained
+36 unique URLs. 35 headline scores, nine non-Unknown categories, no event
+triggers. No complete-day attestation or anomaly/trend inference.
+Across startup, restart, pagination, five additional bounded discovery
+checks and manual replay, accounting recorded 10/2/2/11 attempts
+(company/general/history/manual). No change to the [P1 baseline](P1_INTEGRATED.md). NEWS-01, NEWS-03,
 NEWS-04, ML-02, ML-03 and ML-05 remain partial. Remaining features retain
 their prior demonstration status, subject to the separate ongoing QA review.

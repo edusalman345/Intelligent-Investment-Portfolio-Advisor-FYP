@@ -9,11 +9,11 @@ type Bucket = keyof typeof limits;
 const day=86400000, hour=3600000;
 const queries = {
   OGDC:'"Oil and Gas Development Company" OR "Oil & Gas Development Company" OR OGDCL OR OGDC',
-  PSO:'"Pakistan State Oil" OR PSO',
+  PSO:'"Pakistan State Oil" OR (PSO AND Pakistan)',
   LUCK:'"Lucky Cement" OR "PSX: LUCK"',
-  HBL:'"Habib Bank Limited" OR "Habib Bank Ltd" OR HBL',
-  SYS:'"Systems Limited" OR "Systems Ltd" OR "PSX: SYS"',
-  general:'"Pakistan Stock Exchange" OR "State Bank of Pakistan" OR "KSE-100" OR "monetary policy" OR "Pakistan economy" OR "Pakistan inflation"',
+  HBL:'"Habib Bank Limited" OR "Habib Bank Ltd" OR (HBL AND Pakistan)',
+  SYS:'("Systems Limited" OR "Systems Ltd" OR "PSX: SYS") AND (Pakistan OR PSX OR Karachi OR Lahore)',
+  general:'"Pakistan Stock Exchange" OR "State Bank of Pakistan" OR "KSE-100" OR "Pakistan economy" OR "Pakistan inflation" OR "Pakistan stocks" OR "Pakistani rupee"',
 };
 const iso=(n:number)=>new Date(n).toISOString();
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
@@ -22,7 +22,7 @@ const pageSchema=z.object({
   totalArticles:z.number().int().nonnegative(),
   articles:z.array(z.object({
     title:z.string().trim().min(1).max(512), publishedAt:stamp,
-    url:z.url({protocol:/^https$/}),source:z.object({name:z.string().trim().min(1).max(150)}),
+    description:z.string().max(5000).nullish(),url:z.url({protocol:/^https$/}),source:z.object({name:z.string().trim().min(1).max(150)}),
   })).max(10),
 });
 
@@ -35,8 +35,14 @@ export function normalize(input:unknown,from:number,to:number,now:number) {
       throw Error('Invalid metadata');
     u.hash='';
     for(const key of [...u.searchParams.keys()]) if(/^(utm_|fbclid$|gclid$)/i.test(key))u.searchParams.delete(key);
-    const links=issuerLinks(a.title).filter(([symbol])=>
-      !(symbol==='HBL' && /\b(?:PSL|cricket|tournament)\b/i.test(a.title)));
+    // Discovery alone never assigns a company. Discard the excerpt after identity checks.
+    const evidence=a.title+' '+(a.description??'');
+    const domestic=/\b(?:Pakistan|Pakistani|PSX|Karachi|Lahore|PKR|KSE-100)\b/i.test(evidence);
+    const links=issuerLinks(evidence).filter(([symbol,pattern])=>{
+      if(symbol==='HBL' && /\b(?:PSL|cricket|tournament)\b/i.test(evidence))return false;
+      if(symbol==='SYS' && !domestic)return false;
+      return pattern.test(evidence)||domestic;
+    });
     return {id:'gn-'+digest(u.href),title:a.title,url:u.href,publisher:a.source.name,
       publishedAt:iso(time),sourceDate:iso(time+5*hour).slice(0,10),
       ingestedAt:iso(now),discoveredAt:iso(now),sourceId:'gnews',summary:'',
@@ -112,7 +118,7 @@ export class GNews {
       const job=work.shift()!;
       const {symbol,q,from,page}=job;
       const bucket=manual?'manual':page>1?'history':symbol==='general'?'general':'company';
-      const params=new URLSearchParams({q,lang:'en',country:'pk',in:'title',sortby:'publishedAt',
+      const params=new URLSearchParams({q,lang:'en',in:'title,description',sortby:'publishedAt',
         max:'10',from:iso(from),to:iso(end),page:String(page)});
       let slot=this.budget.take(bucket,this.clock());
       if(slot==='pace'){await this.sleep();slot=this.budget.take(bucket,this.clock());}

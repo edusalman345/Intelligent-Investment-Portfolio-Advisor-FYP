@@ -19,7 +19,7 @@ export function GNewsPanel({operator}:{operator:boolean}){
   },[data?.status]);
   if(!data)return error?<p>GNews unavailable</p>:null;
   const rows=data.rows.filter(a=>!symbol||a.assetIds.includes(symbol));
-  return <Panel title="GNews | Pakistan" subtitle="Delayed at least 12 hours. Headline claims are unconfirmed.">
+  return <Panel title="GNews | Pakistan" subtitle="Delayed at least 12 hours. Issuer mentions may come from descriptions. Sentiment covers the headline only. Claims are unconfirmed.">
     <p role="status">{error?'Refresh failed. Previous results shown.':data.status} &middot; {data.rows.length} stories across {data.observedDays} observed dates.
       Insufficient evidence for 15 complete days, activity trends or anomalies.</p>
     {operator && <><p>Daily requests (UTC) &middot; Companies {data.usage.company}/30 &middot; General {data.usage.general}/10 &middot; History {data.usage.history}/40 &middot; Manual {data.usage.manual}/20</p>
