@@ -1,5 +1,29 @@
 # IIPA project context
 
+## P1 functional acceptance, 2027-01-02
+
+feature/p1-functional-acceptance stacked on PR #21 at fcd59bc.
+Compare fcd59bc..HEAD. [30-feature matrix](docs/P1_FUNCTIONAL_ACCEPTANCE.md)
+separates functional acceptance from label studies and source coverage.
+Added authenticated observed-date analysis and charts, better matching,
+category v2 for new annotations, duplicate guards and metric checks.
+No migration or model replacement. Existing v1 annotations preserved.
+Earlier full GNews batch produced +100% and 0.67 on eight active dates.
+A later provider 429 showed why partial batches must stay separate.
+Use the existing authorized local volume directory on API startup.
+Cold archive reads returned transient 503 before successful verification.
+
+Local checks passed with ongoing QA changes present. 82 web, 87 API,
+5 disposable integration cases, 13 initial Chrome and 6 PSX feature tests.
+Initial hosted browser suite failed the final signed-out subscription redirect.
+PR #22 now exercises the chart via the existing investor session (12 targeted
+cases plus the chart step). Combined Intelligence/subscription checks passed.
+No server limits or redirect checks changed.
+Pinned PhraseBank rerun matched apart from timing. Lint, build, typecheck
+and metric checks passed. Check CI by current SHA before review. Preserve
+the remaining uncommitted QA files. No merge or deployment.
+
+
 ## Local GNews integration, 2027-01-02
 
 feature/gnews-local based on PR #20 d18d59e. Compare d18d59e..HEAD.

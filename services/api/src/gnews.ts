@@ -38,7 +38,8 @@ export function normalize(input:unknown,from:number,to:number,now:number) {
     // Discovery alone never assigns a company. Discard the excerpt after identity checks.
     const evidence=a.title+' '+(a.description??'');
     const domestic=/\b(?:Pakistan|Pakistani|PSX|Karachi|Lahore|PKR|KSE-100)\b/i.test(evidence);
-    const links=issuerLinks(evidence).filter(([symbol,pattern])=>{
+    const linked=[...issuerLinks(evidence),...issuerLinks(a.description??'')];
+    const links=[...new Map(linked.map(entry=>[entry[0],entry])).values()].filter(([symbol,pattern])=>{
       if(symbol==='HBL' && /\b(?:PSL|cricket|tournament)\b/i.test(evidence))return false;
       if(symbol==='SYS' && !domestic)return false;
       return pattern.test(evidence)||domestic;
@@ -87,8 +88,9 @@ export class GNews {
   private backfilled=new Map<string,number>();
   private last=0;
   status='Waiting';
+  finished=false;
   constructor(private budget:Budget,private key:string,private send=fetch,
-    private clock=Date.now,private sleep=async()=>{await wait(1150);}){}
+    private clock=Date.now,private sleep=async()=>{await wait(2000);}){}
   usage(){return this.budget.usage(this.clock());}
   snapshot(){
     const now=this.clock();
@@ -106,6 +108,7 @@ export class GNews {
     return this.running;
   }
   private async run(manual:boolean){
+    this.finished=false;
     const end=this.clock()-12*hour-60000;
     const needsHistory=(id:string)=>this.clock()-(this.backfilled.get(id)??0)>=20*hour;
     const work=Object.entries(queries).map(([symbol,q])=>({
@@ -113,6 +116,7 @@ export class GNews {
       page:1,seen:new Set<string>(),total:-1,
     }));
     let incomplete=false;
+    let sent=false;
     this.status='Collecting';
     while(work.length){
       const job=work.shift()!;
@@ -120,10 +124,13 @@ export class GNews {
       const bucket=manual?'manual':page>1?'history':symbol==='general'?'general':'company';
       const params=new URLSearchParams({q,lang:'en',in:'title,description',sortby:'publishedAt',
         max:'10',from:iso(from),to:iso(end),page:String(page)});
+      // Space requests after the previous response as well as across processes.
+      if(sent)await this.sleep();
       let slot=this.budget.take(bucket,this.clock());
       if(slot==='pace'){await this.sleep();slot=this.budget.take(bucket,this.clock());}
       if(slot==='budget' && !manual){incomplete=true;continue;}
       if(slot!=='ok'){this.status='Incomplete search: '+slot;return;}
+      sent=true;
       const r=await this.send('https://gnews.io/api/v4/search?'+params,{
         headers:{'X-Api-Key':this.key},redirect:'error',credentials:'omit',signal:AbortSignal.timeout(15000),
       });
@@ -162,6 +169,7 @@ export class GNews {
     }
     this.last=this.clock();
 
+    this.finished=!incomplete;
     this.status=incomplete?'Partial search':'Search finished. Publication coverage unverified';
   }
 }

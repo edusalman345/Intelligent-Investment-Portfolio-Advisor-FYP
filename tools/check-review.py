@@ -17,6 +17,10 @@ for model in fpb['models']:
     assert result == review['sent']['metrics'](pairs[::-1])
     assert abs(model['accuracy'] - result['accuracy']) < 1e-7
     assert abs(model['f1'] - result['macroF1']) < 1e-7
+    for key in ('precision', 'recall', 'f1'):
+        # The frozen benchmark uses zero for unpredicted classes.
+        macro = sum(result['classes'][label][key] or 0 for label in labels) / len(labels)
+        assert abs(model[key] - macro) < 1e-7
     for i, label in enumerate(labels):
         score = review['binary']([(a == label, b == label) for a,b in pairs])
         assert score['tp'] == counts[i][i]

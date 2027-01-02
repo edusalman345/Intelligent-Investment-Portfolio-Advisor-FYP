@@ -36,6 +36,10 @@ retrieval. No index volume, price forecasts or anomaly accuracy claims.
 Existing Isolation Forest reports remain separate. Use validation for
 selection and reserve test results for final reporting.
 
+[Observed activity](P1_FUNCTIONAL_ACCEPTANCE.md) uses eight positive-count
+publication dates and never fills gaps. It is a separate descriptive metric.
+The full-calendar method below remains available with reviewed evidence.
+
 News counts use publication times in Pakistan. Default to insufficient
 coverage. Only after independently verifying complete source histories
 may the local operator supply IIPA_NEWS_COVERAGE as a JSON object with

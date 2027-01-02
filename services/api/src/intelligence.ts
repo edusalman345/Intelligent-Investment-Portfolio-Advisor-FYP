@@ -1,3 +1,5 @@
+import { observedActivity } from './news-activity.js';
+import { gnewsView } from './gnews-local.js';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
@@ -115,7 +117,15 @@ export function createIntelligenceRouter(pool: Pool) {
   const router = Router();
   router.get('/intelligence/news-activity',requireAuth,async (_req,res)=>{
     res.set('Cache-Control','private, no-store');
-    res.json({data:newsActivity(withTimes(await readNewsFeed(pool,true)),reviewedCoverage(process.env.IIPA_NEWS_COVERAGE))});
+    const feed=withTimes(await readNewsFeed(pool,true));
+    const data=newsActivity(feed,reviewedCoverage(process.env.IIPA_NEWS_COVERAGE));
+    if(data){
+      const search=gnewsView();
+      // Partial pages stay available in News but cannot skew the activity window.
+      data.sample=observedActivity(feed,search?.finished?search.rows:[]);
+      if(search && !search.finished)data.sample.searchStatus=search.status;
+    }
+    res.json({data});
   });
   router.get('/intelligence/signals', requireAuth, async (_req,res) => {
     if (newsProvenance() !== 'synthetic-v1') {

@@ -1,3 +1,4 @@
+import { checkObservedActivity } from './news-activity';
 import { expect, test } from '@playwright/test';
 import { loginModuleUser } from './module-user';
 
@@ -63,4 +64,5 @@ test('admin trains twice, compares measured results and activates a reviewed bat
     await page.goto('/intelligence/'+path);
     await expect(page.getByRole('heading',{name:'Operator access required'})).toBeVisible();
   }
+  await test.step('Observed charts preserve gaps and issuer insufficiency',()=>checkObservedActivity(page));
 });

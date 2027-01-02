@@ -35,7 +35,7 @@ async function annotate(client:PoolClient, source:SourceId, item:Report) {
   const date=item.sourceDate ?? (source==='world-bank-pk' ? /^On (\d{4}-\d{2}-\d{2})/.exec(item.summary)?.[1]
     : stamp ? new Date(Date.parse(stamp)+18000000).toISOString().slice(0,10) : null);
   await client.query(`INSERT INTO news_annotations(article_id,source_date,category,asset_ids,sectors,method)
-    VALUES ($1,$2,$3,$4,$5,'Financial title rules v1') ON CONFLICT (article_id) DO NOTHING`,
+    VALUES ($1,$2,$3,$4,$5,'Financial title rules v2') ON CONFLICT (article_id) DO NOTHING`,
     [item.id,date,financialCategory(item.title),links.map(x=>x[0]),[...new Set(links.map(x=>x[2]))]]);
 }
 
@@ -152,7 +152,7 @@ export async function readNewsFeed(pool: Pool, includeMetadata=false): Promise<N
   const groups:{canonical:NewsArticle;duplicates:NewsArticle[]}[]=[];
   for (const article of enriched ? canonical.reverse() : canonical) {
     const match=enriched && groups.find(g=>g.canonical.sourceId!==article.sourceId && sameStory(g.canonical,article));
-    if (match) match.duplicates.push(article);
+    if (match) match.duplicates.push(article,...(duplicates.get(article.id)??[]));
     else groups.push({canonical:article,duplicates:duplicates.get(article.id)??[]});
   }
   if (enriched) groups.reverse();

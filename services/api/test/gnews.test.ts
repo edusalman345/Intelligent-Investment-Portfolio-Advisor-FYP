@@ -71,12 +71,14 @@ test('single flight, all issuers, pagination, incremental replay, transient inte
     rate=true;
     await client.collect();
     assert.match(client.status,/429/);
+    assert.equal(client.finished,false);
     await client.collect(true);
     assert.equal(urls.length,14);
     assert.equal(client.snapshot().rows.length,snap.rows.length);
     t+=501000;rate=false;
     await client.collect();
     assert.match(client.status,/finished/);
+    assert.equal(client.finished,true);
   }finally{db.close();}
 });
 
@@ -110,4 +112,11 @@ test('excerpt-only issuer evidence is discarded after linking and cannot create 
   assert.equal(data.rows[1]?.events.length,0);
   assert.equal(data.rows[2]?.events[0]?.significance,.55);
   assert.equal(data.rows[3]?.events[0]?.related,0);
+});
+
+test('issuer at excerpt boundary needs unambiguous name and geographic support',()=>{
+  const ids=(description:string)=>normalize(response([{...article(1),title:'Pakistan technology update',description}]),0,now,now).rows[0]?.assetIds;
+  assert.deepEqual(ids('Systems Limited reports earnings'),['SYS']);
+  assert.deepEqual(ids('Management Systems Limited reports earnings'),[]);
+  assert.deepEqual(ids('Good LUCK for SYS customers'),[]);
 });

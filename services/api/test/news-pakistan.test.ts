@@ -86,3 +86,37 @@ test('startup and 15 minute news schedule do not overlap and stop cleanly',async
   t.mock.timers.tick(900000);
   assert.equal(calls,2);
 });
+
+test('similar wording never overrides conflicting amount units or assertion status',()=>{
+  const title='HBL announces annual dividend payout of PKR 10 million for shareholders';
+  const item={title,assetIds:['HBL'],sourceDate:'2026-01-01'};
+  for(const other of [title.replace('million','billion'),title.replace('PKR','USD'),
+    title.replace('announces','cancels'),title.replace('announces','may announce'),
+    title.replace('announces','proposes'),title.replace('annual','interim')]){
+    assert.equal(sameStory(item,{...item,title:other}),false,other);
+  }
+  assert.ok(sameStory(item,{...item,title:'Annual dividend payout of PKR 10 million HBL announces for shareholders'}));
+});
+
+test('conflicting category cues use specific action before broad economic context',()=>{
+  for(const [title,category] of [
+    ['Oil and Gas Development Company holds community gathering','Unknown'],
+    ['First aid course for software development students','Unknown'],
+    ['Lucky Cement reports net loss','Earnings and financial results'],
+    ['SECP enforcement over corporate earnings disclosure','Regulatory developments'],
+    ['Bank declares dividend after record profits','Dividends'],
+    ['Monetary policy decision after inflation report','Monetary policy'],
+    ['Pakistan State Oil board of directors approves fuel supply agreement','Corporate announcements'],
+    ['Crude oil prices rise','Commodity and sector developments'],
+    ['Pakistan GDP growth slows','Economic developments'],
+    ['Pakistani rupee strengthens against the dollar','Economic developments'],
+    ['KSE-100 closes higher','Economic developments'],
+  ] as const) assert.equal(financialCategory(title),category);
+});
+
+test('short exact titles deduplicate only with consistent scope and dates',()=>{
+  const a={title:'PSO declares dividend',assetIds:['PSO'],sourceDate:'2026-10-01'};
+  assert.ok(sameStory(a,{...a,title:'PSO   declares Dividend'}));
+  assert.ok(!sameStory(a,{...a,sourceDate:'2026-12-01'}));
+  assert.ok(!sameStory(a,{...a,title:'PSO cancels dividend'}));
+});
