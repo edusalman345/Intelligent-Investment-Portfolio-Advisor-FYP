@@ -1,9 +1,7 @@
-import {expect,test} from '@playwright/test';
-import { loginModuleUser } from './module-user';
+import {expect,type Page} from '@playwright/test';
 import { observedActivity } from '../../services/api/src/news-activity.js';
 
-test('observed news charts keep publisher gaps and issuer insufficiency visible',async({page})=>{
-  await loginModuleUser(page,'INVESTOR');
+export async function checkObservedActivity(page:Page){
   const counts=[1,1,1,1,1,1,1,5];
   const sample=observedActivity({
     assets:[{id:'A',symbol:'AAA',name:'Example issuer'}],categories:[],sources:[],groups:[],synthetic:false,
@@ -17,7 +15,7 @@ test('observed news charts keep publisher gaps and issuer insufficiency visible'
   await page.route('**/intelligence/news-activity',route=>route.fulfill({json:{data:{
     stories:0,dated:0,observedDays:0,completeDays:0,requiredDays:15,latest:null,evidence:null,sample,
   }}}));
-  await page.goto('/intelligence/trends');
+  await page.getByRole('navigation',{name:'Intelligence sections'}).getByRole('link',{name:'Activity trends'}).click();
   await expect(page.getByText('Increasing',{exact:true})).toBeVisible();
   await expect(page.getByText(/Unusual observed count on 2026-01-15/)).toBeVisible();
   const meters=page.locator('figure[aria-label="Observed story counts"] meter');
@@ -27,4 +25,4 @@ test('observed news charts keep publisher gaps and issuer insufficiency visible'
   await expect(page.getByText(/Insufficient history for AAA/)).toBeVisible();
   await expect(meters).toHaveCount(1);
   await expect(page.getByText('Increasing',{exact:true})).toHaveCount(0);
-});
+}

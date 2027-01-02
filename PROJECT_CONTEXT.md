@@ -14,7 +14,11 @@ Use the existing authorized local volume directory on API startup.
 Cold archive reads returned transient 503 before successful verification.
 
 Local checks passed with ongoing QA changes present. 82 web, 87 API,
-5 disposable integration cases, 13 targeted Chrome and 6 PSX feature tests.
+5 disposable integration cases, 13 initial Chrome and 6 PSX feature tests.
+Initial hosted browser suite failed the final signed-out subscription redirect.
+PR #22 now exercises the chart via the existing investor session (12 targeted
+cases plus the chart step). Combined Intelligence/subscription checks passed.
+No server limits or redirect checks changed.
 Pinned PhraseBank rerun matched apart from timing. Lint, build, typecheck
 and metric checks passed. Check CI by current SHA before review. Preserve
 the remaining uncommitted QA files. No merge or deployment.

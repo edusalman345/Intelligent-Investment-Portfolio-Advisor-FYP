@@ -113,7 +113,7 @@ Use existing Node 24 and Python environments. Run npm test, npm run
 typecheck, npm run lint, npm run build and python -B tools/check-review.py.
 Use the existing disposable database configuration for the integration suites
 news, events, intelligence and real-intelligence, and Chrome specs news,
-gnews, news-activity, intelligence and events. Include the six test_features
+gnews, intelligence (including the observed activity step) and events. Include the six test_features
 checks in tools/psx. Actual GNews and archive checks use the private local
 account. No raw articles, labels, model files or credentials belong in Git.
 
